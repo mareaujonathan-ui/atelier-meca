@@ -114,6 +114,7 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 .lv{flex:1 1 140px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:700;min-height:44px}
 .lv.on{background:var(--ink);color:#111;border-color:var(--ink)}
 .cards{display:grid;gap:10px}
+.blocs{flex-wrap:wrap}.blocs .lv{flex:1 1 18%;min-width:56px;padding-inline:4px;white-space:nowrap;font-size:.9em}.card .comp{font-size:.8em;color:#f0892b}.blocchip{margin:0 0 6px}
 .card{display:grid;gap:4px;text-align:start;background:#24282d;color:var(--ink);border:2px solid var(--line);border-inline-start:6px solid var(--red);border-radius:10px;padding:14px 16px}
 .card i{font-style:normal;justify-self:start;background:#3a3f46;color:#f2f0ec;font-weight:800;font-size:12px;padding:2px 8px;border-radius:5px;text-transform:uppercase}
 .card b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;text-transform:uppercase;color:var(--ink)}
@@ -413,12 +414,19 @@ const PURGE=[
  {t:"Je laisse le bouchon du bocal ouvert pour que ça respire",r:'ko',e:"Le liquide prend l'humidité de l'air et des saletés tombent dedans.",c:200,fx:"FAUX !"}]}
 ];
 
+/* Blocs du TFP Mécanicien automobile : intitulés officiels, fiche RNCP40840 (France compétences).
+   Le rattachement de chaque mission à un bloc est une proposition du formateur. */
+const BLOCS={1:'Remise en conformité des systèmes d\'injection et de dépollution (essence / diesel)',
+ 2:'Remplacement de pièces d\'usure et réalisation de contrôles / codages associés',
+ 3:'Diagnostic et maintenance des systèmes mécaniques',
+ 4:'Entretien périodique'};
+let blocF=0;
 const SCEN=[
- {id:'freins',name:'Disques et plaquettes AV',desc:'Levage, étrier, disque grippé, piston, couples de serrage.',steps:FREINS},
- {id:'vidange',name:'Vidange et filtre à huile',desc:'Récupérateur, bouchon, joint, filtre, quantité, déchets.',steps:VIDANGE},
- {id:'batterie',name:'Remplacement batterie 12 V',desc:'Sécurité, ordre des bornes, choix de la batterie, initialisations.',steps:BATTERIE},
- {id:'tambour',name:'Freins arrière à tambour',desc:'Dépose du tambour, ressorts, cylindre de roue, rattrapage, frein à main.',steps:TAMBOUR},
- {id:'purge',name:'Purge du circuit de freinage',desc:'Liquide, bocal, méthode, vis de purge, bulles, pédale, déchets.',steps:PURGE}
+ {id:'freins',bloc:2,comp:'Contrôler et remplacer les éléments de freinage usés ou défectueux',name:'Disques et plaquettes AV',desc:'Levage, étrier, disque grippé, piston, couples de serrage.',steps:FREINS},
+ {id:'vidange',bloc:4,comp:'Entretenir le circuit de lubrification',name:'Vidange et filtre à huile',desc:'Récupérateur, bouchon, joint, filtre, quantité, déchets.',steps:VIDANGE},
+ {id:'batterie',bloc:2,comp:'Remplacer une batterie de démarrage / servitude (< 60 V)',name:'Remplacement batterie 12 V',desc:'Sécurité, ordre des bornes, choix de la batterie, initialisations.',steps:BATTERIE},
+ {id:'tambour',bloc:2,comp:'Contrôler et remplacer les éléments de freinage usés ou défectueux',name:'Freins arrière à tambour',desc:'Dépose du tambour, ressorts, cylindre de roue, rattrapage, frein à main.',steps:TAMBOUR},
+ {id:'purge',bloc:4,comp:'Entretenir le système de freinage',name:'Purge du circuit de freinage',desc:'Liquide, bocal, méthode, vis de purge, bulles, pédale, déchets.',steps:PURGE}
 ];
 
 /* Points de vue « yeux du mécano » : p position de la tête, t point regardé */
@@ -650,15 +658,19 @@ function menu(){
    <div class="who"><label>Prénom<input id="pFirst" maxlength="20" autocomplete="given-name" value="${esc(player.first||'')}"></label>
      <label>Nom<input id="pLast" maxlength="25" autocomplete="family-name" value="${esc(player.last||'')}"></label></div>
    <button class="pb" id="bRank">Classement des joueurs</button>
-   <div class="cards">${SCEN.map((s,n)=>{const b=store.get('atelier-best-'+s.id+'-'+level);return `<button class="card" data-s="${s.id}"><i>Mission n°${n+1}</i><b>${s.name}</b><span>${s.desc}</span><em>${s.steps.length} étapes${b?` · meilleur score : ${b.note}/20`:''}</em></button>`}).join('')}</div>
-   <p class="note">Le meilleur score est enregistré sur ce téléphone, par niveau.</p>`;
+   <p class="ctx" style="margin:10px 0 4px"><b>TFP Mécanicien automobile : choisis ton bloc</b></p>
+   <div class="lvl blocs" role="group" aria-label="Bloc">${[0,1,2,3,4].map(k=>`<button class="lv${blocF===k?' on':''}" data-b="${k}">${k?'Bloc '+k:'Tous'}</button>`).join('')}</div>
+   ${blocF?`<p class="note" style="margin:2px 0 8px">Bloc ${blocF} : ${BLOCS[blocF]}</p>`:''}
+   ${blocF&&!SCEN.some(s=>s.bloc===blocF)?`<p class="ctx">Pas encore de mission pour ce bloc. ${blocF===3||blocF===1?'Le niveau « pannes sur véhicule » (diagnostic) arrivera ici.':''}</p>`:''}
+   <div class="cards">${SCEN.map((s,n)=>{if(blocF&&s.bloc!==blocF)return '';const b=store.get('atelier-best-'+s.id+'-'+level);return `<button class="card" data-s="${s.id}"><i>Mission n°${n+1} · Bloc ${s.bloc} TFP MA</i><b>${s.name}</b><span>${s.desc}</span><span class="comp">Compétence : ${s.comp}</span><em>${s.steps.length} étapes${b?` · meilleur score : ${b.note}/20`:''}</em></button>`}).join('')}</div>
+   <p class="note">Le meilleur score est enregistré sur ce téléphone, par niveau. Blocs : intitulés officiels du référentiel TFP Mécanicien automobile (RNCP40840) ; le classement des missions par bloc est une proposition du formateur.</p>`;
   hud();
 }
 function start(id){
   sc=SCEN.find(s=>s.id===id);STEPS=sc.steps.map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
   i=0;pts=0;cost=0;firstTry=0;lives=maxLives=level==='pro'?1:3;menuMode=false;inHand=null;docTab=0;
   $('title').textContent=sc.name;
-  panel.innerHTML=`<div class="bar"><i id="bar"></i></div><div class="tag" id="tag"></div><h2 id="q"></h2><p class="ctx" id="ctx"></p>
+  panel.innerHTML=`<p class="chip blocchip">Bloc ${sc.bloc} TFP MA · ${esc(sc.comp)}</p><div class="bar"><i id="bar"></i></div><div class="tag" id="tag"></div><h2 id="q"></h2><p class="ctx" id="ctx"></p>
    ${level==='pro'?`<div class="probar"><button class="pb" id="bServ">Servante d'outils</button><button class="pb" id="bOrdi">Ordinateur atelier</button></div><p class="chip" id="inhand">Aucun outil en main</p>`:''}
    <div class="opts" id="opts"></div><div class="fb" id="fb"></div><button class="next" id="next">Étape suivante →</button>
    <button class="back" id="back">← Menu des missions</button>
@@ -873,6 +885,7 @@ function end(fired){
   menuMode=false;$('shot').hidden=true;setState({w:1,up:0},'standG');
   panel.innerHTML=`<div class="tag">${esc(sc.name)} · niveau ${level==='pro'?'Pro':'Apprenti'}</div>
    <h2>${fired?'Le patron te convoque : trop de casse !':'Note : '+note+' / 20'}</h2>
+   <p class="ctx">Bloc ${sc.bloc} du TFP MA : <b>${esc(BLOCS[sc.bloc])}</b><br>Compétence travaillée : ${esc(sc.comp)}</p>
    <p class="ctx">Bons gestes du premier coup : <b>${firstTry} / ${STEPS.length}</b><br>Points : <b>${pts}</b><br>Coût des casses pour le garage : <b>${cost.toLocaleString('fr-FR')} €</b></p>
    <p class="ctx">${fired?'Tu as perdu tous tes jokers avant la fin. Relis les explications et recommence !':cost===0?'Aucune casse : le client repart en sécurité et le patron est content.':'Chaque euro de casse, c\'est le garage qui le paie. Recommence pour faire mieux !'}</p>
    <button class="next show" id="again">Recommencer cette intervention</button>
@@ -887,6 +900,7 @@ panel.addEventListener('click',e=>{
   const c=e.target.closest('.card');if(c){if(!savePlayer())return;return start(c.dataset.s)}
   if(e.target.closest('#bRank')){savePlayer(true);return ranking()}
   const rf=e.target.closest('[data-rm],[data-rl]');if(rf){if(rf.dataset.rm)rkM=rf.dataset.rm;if(rf.dataset.rl)rkL=rf.dataset.rl;return ranking()}
+  const bb=e.target.closest('[data-b]');if(bb){blocF=+bb.dataset.b;return menu()}
   const l=e.target.closest('.lv');if(l){level=l.dataset.l;store.set('atelier-level',level);return menu()}
   if(e.target.closest('#next')){i++;return i<STEPS.length?show():end(false)}
   if(e.target.closest('#again'))return start(sc.id);
