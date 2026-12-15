@@ -674,8 +674,80 @@ function menu(){
    <p class="note">Le meilleur score est enregistré sur ce téléphone, par niveau.${tfp?' Blocs : intitulés officiels du référentiel TFP Mécanicien automobile (RNCP40840) ; le classement des missions par bloc est une proposition du formateur.':''}</p>`;
   hud();
 }
+
+/* Questions de technologie glissées toutes les 4 étapes (connaissances générales, pas de valeur constructeur) */
+const TECH={
+ freins:[
+  {q:"Techno : pourquoi les disques avant sont souvent ventilés ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"Pour mieux évacuer la chaleur et garder un freinage efficace",r:'ok',e:"L'air circule entre les deux faces du disque : il chauffe moins, le freinage reste efficace."},
+   {t:"Pour alléger la voiture",r:'meh',e:"Non : un disque ventilé est même plus épais. Son but est de refroidir."},
+   {t:"Pour que les plaquettes fassent moins de bruit",r:'meh',e:"Non : les canaux servent à faire circuler l'air pour refroidir le disque."}]},
+  {q:"Techno : comment la force de ton pied arrive jusqu'aux pistons d'étrier ?",ctx:"Question de technologie sur le circuit hydraulique.",o:[
+   {t:"Le liquide ne se comprime pas : la pression se transmet dans tout le circuit",r:'ok',e:"C'est le principe de Pascal : la pression créée au maître-cylindre se retrouve à chaque piston."},
+   {t:"Le liquide se comprime et fait ressort",r:'meh',e:"Non : un liquide est pratiquement incompressible. C'est l'air qui se comprime, d'où la purge."},
+   {t:"Par un câble relié à chaque roue",r:'meh',e:"Non : le frein de service est hydraulique. Le câble, c'est souvent le frein à main."}]},
+  {q:"Techno : qu'est-ce que le « fading » ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"La perte d'efficacité des freins quand ils sont trop chauds",r:'ok',e:"Après de longs freinages, les freins chauffent et freinent moins bien : c'est le fading."},
+   {t:"Le grincement des plaquettes neuves",r:'meh',e:"Non : le fading est une baisse d'efficacité due à la chaleur."},
+   {t:"L'usure en biseau des plaquettes",r:'meh',e:"Non : le fading est lié à la température, pas à la forme d'usure."}]}],
+ vidange:[
+  {q:"Techno : sur un bidon « 0W-30 », que veut dire le « 0W » ?",ctx:"Question de technologie sur la lubrification.",o:[
+   {t:"La viscosité à froid (W = winter, hiver)",r:'ok',e:"0W : l'huile reste fluide à froid. Le 30 indique la viscosité à chaud."},
+   {t:"0 % d'eau dans l'huile",r:'meh',e:"Non : W veut dire winter (hiver). C'est le comportement de l'huile à froid."},
+   {t:"Le poids de l'huile",r:'meh',e:"Non : c'est un indice de viscosité à froid."}]},
+  {q:"Techno : à quoi sert l'huile moteur ?",ctx:"Question de technologie sur la lubrification.",o:[
+   {t:"Lubrifier, refroidir, nettoyer et protéger les pièces",r:'ok',e:"L'huile réduit les frottements, évacue une partie de la chaleur, transporte les impuretés vers le filtre et protège de la corrosion."},
+   {t:"Seulement lubrifier",r:'meh',e:"Pas seulement : elle refroidit, nettoie et protège aussi."},
+   {t:"Refroidir le liquide de refroidissement",r:'meh',e:"Non : chaque circuit a son rôle. L'huile lubrifie et refroidit les pièces du moteur."}]},
+  {q:"Techno : le témoin de pression d'huile s'allume, moteur tournant. Que faut-il faire ?",ctx:"Question de technologie sur la lubrification.",o:[
+   {t:"Arrêter le moteur tout de suite et chercher la cause",r:'ok',e:"Sans pression d'huile, le moteur peut casser en quelques minutes."},
+   {t:"Continuer à rouler jusqu'au garage",r:'meh',e:"Non : rouler sans pression d'huile peut détruire le moteur."},
+   {t:"Rien, c'est juste le rappel de vidange",r:'meh',e:"Non : le témoin de pression d'huile signale un vrai danger pour le moteur."}]}],
+ batterie:[
+  {q:"Techno : une batterie au plomb de 12 V contient combien d'éléments ?",ctx:"Question de technologie sur l'électricité.",o:[
+   {t:"6 éléments d'environ 2 V",r:'ok',e:"6 éléments d'environ 2,1 V en série donnent environ 12,6 V batterie chargée."},
+   {t:"12 éléments de 1 V",r:'meh',e:"Non : un élément au plomb fait environ 2 V. Il en faut 6."},
+   {t:"1 seul élément de 12 V",r:'meh',e:"Non : la batterie est faite de 6 éléments d'environ 2 V branchés en série."}]},
+  {q:"Techno : sur l'étiquette, que veut dire « 70 Ah » ?",ctx:"Question de technologie sur l'électricité.",o:[
+   {t:"La capacité : la quantité d'électricité que la batterie peut fournir",r:'ok',e:"Ah = ampères-heures. Plus la capacité est grande, plus la batterie peut fournir de courant longtemps."},
+   {t:"Le courant de démarrage",r:'meh',e:"Non : le courant de démarrage est l'autre valeur en ampères (A), par exemple 760 A."},
+   {t:"La tension de la batterie",r:'meh',e:"Non : la tension se mesure en volts (V). Ah, c'est la capacité."}]},
+  {q:"Techno : pourquoi une batterie AGM sur une voiture Stop & Start ?",ctx:"Question de technologie sur l'électricité.",o:[
+   {t:"Elle supporte mieux les décharges et recharges répétées",r:'ok',e:"Avec le Stop & Start, la batterie travaille à chaque arrêt : l'AGM est faite pour ces cycles."},
+   {t:"Elle n'a jamais besoin d'être rechargée",r:'meh',e:"Non : toutes les batteries se rechargent. L'AGM supporte mieux les cycles."},
+   {t:"Elle donne plus de 12 V",r:'meh',e:"Non : c'est toujours une batterie 12 V. Sa construction la rend plus résistante aux cycles."}]}],
+ tambour:[
+  {q:"Techno : à quoi servent les ressorts de rappel d'un frein à tambour ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"À ramener les mâchoires au repos quand on lâche la pédale",r:'ok',e:"Sans eux, les garnitures resteraient contre le tambour : le frein frotterait et chaufferait."},
+   {t:"À appuyer les mâchoires contre le tambour",r:'meh',e:"Non : c'est le cylindre de roue qui écarte les mâchoires. Les ressorts les ramènent."},
+   {t:"À tenir le tambour sur le moyeu",r:'meh',e:"Non : le tambour tient par la roue et ses fixations. Les ressorts ramènent les mâchoires."}]},
+  {q:"Techno : à quoi sert le rattrapage de jeu automatique ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"À compenser l'usure des garnitures",r:'ok',e:"Quand les garnitures s'usent, il rapproche les mâchoires du tambour : la course de pédale et de frein à main reste correcte."},
+   {t:"À régler la pression du liquide",r:'meh',e:"Non : il agit sur l'écartement des mâchoires, pas sur le liquide."},
+   {t:"À bloquer la roue au stationnement",r:'meh',e:"Non : ça, c'est le rôle du frein à main."}]},
+  {q:"Techno : sur un frein à tambour, pourquoi une mâchoire freine plus fort que l'autre ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"La rotation du tambour l'entraîne et la plaque davantage",r:'ok',e:"La mâchoire primaire (comprimée) est entraînée par le tambour : c'est l'effet d'auto-serrage."},
+   {t:"Parce que son ressort est plus fort",r:'meh',e:"Non : c'est la rotation du tambour qui entraîne une des mâchoires (auto-serrage)."},
+   {t:"Parce qu'elle a plus de liquide",r:'meh',e:"Non : les deux pistons du cylindre de roue reçoivent la même pression."}]}],
+ purge:[
+  {q:"Techno : pourquoi faut-il remplacer le liquide de frein régulièrement ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"Il absorbe l'humidité et bout plus facilement",r:'ok',e:"Le liquide est hygroscopique : avec l'eau, son point d'ébullition baisse et des bulles de vapeur peuvent se former."},
+   {t:"Il s'évapore dans le bocal",r:'meh',e:"Non : le problème, c'est l'eau qu'il absorbe avec le temps."},
+   {t:"Il devient trop épais",r:'meh',e:"Non : il se charge en eau, ce qui baisse son point d'ébullition."}]},
+  {q:"Techno : pourquoi l'air dans le circuit de freinage est dangereux ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"L'air se comprime : la pédale devient molle et le freinage moins bon",r:'ok',e:"Une partie de la course de pédale sert à comprimer l'air au lieu de pousser les pistons."},
+   {t:"L'air fait rouiller les disques",r:'meh',e:"Non : le danger, c'est que l'air se comprime dans le circuit."},
+   {t:"L'air fait monter le niveau du bocal",r:'meh',e:"Non : l'air se comprime, la pédale devient spongieuse."}]},
+  {q:"Techno : le niveau du bocal baisse lentement au fil des mois, sans aucune fuite. Pourquoi ?",ctx:"Question de technologie sur le freinage.",o:[
+   {t:"Les plaquettes s'usent : les pistons sortent et prennent plus de liquide",r:'ok',e:"C'est normal : il faut contrôler l'usure des plaquettes, pas forcément rajouter du liquide."},
+   {t:"Le liquide s'évapore",r:'meh',e:"Non : sans fuite, la baisse vient de l'usure des plaquettes."},
+   {t:"Le maître-cylindre consomme du liquide",r:'meh',e:"Non : rien ne se consomme. Les pistons des étriers sortent à cause de l'usure."}]}]
+};
+function withTech(id,steps){const bank=TECH[id]||[],out=[];let k=0;
+  steps.forEach((st,j)=>{out.push({...st,n:j+1});if((j+1)%4===0&&j<steps.length-1&&k<bank.length){const t=bank[k++];out.push({...t,tag:'TECHNO',tech:true,n:null,o:t.o})}});
+  return out}
 function start(id){
-  sc=SCEN.find(s=>s.id===id);STEPS=sc.steps.map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
+  sc=SCEN.find(s=>s.id===id);STEPS=withTech(sc.id,sc.steps).map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
   i=0;pts=0;cost=0;firstTry=0;lives=maxLives=level==='pro'?1:3;menuMode=false;inHand=null;docTab=0;
   $('title').textContent=sc.name;
   panel.innerHTML=`${tfp?`<p class="chip blocchip">Bloc ${sc.bloc} TFP MA · ${esc(sc.comp)}</p>`:''}<div class="bar"><i id="bar"></i></div><div class="tag" id="tag"></div><h2 id="q"></h2><p class="ctx" id="ctx"></p>
@@ -686,13 +758,13 @@ function start(id){
   show();
 }
 function show(){
-  const st=STEPS[i];tried=false;setState(st.s,st.v);
-  if(!st.img&&IMGS[sc.id]&&IMGS[sc.id].includes(i+1))st.img=`./${sc.id}-${String(i+1).padStart(2,'0')}.jpg`;
-  const shot=$('shot');shot.classList.remove('orbit');shot.onerror=()=>shot.hidden=true;if(st.img){shot.src=st.img;shot.hidden=false;shot.style.animation='none';void shot.offsetWidth;shot.style.animation=''}else shot.hidden=true;
-  if(st.v==='bench')setBench(st.bench||['Ø266×12','Ø283×26 V','Ø266×22 V'],sc.id==='freins'?'DISQUE':sc.id==='vidange'?'HUILE':'BATTERIE');
-  P=level==='pro'?(PRO[sc.id]||{})[i+1]||{}:{};
+  const st=STEPS[i];tried=false;if(!st.tech)setState(st.s,st.v);
+  if(!st.tech&&!st.img&&IMGS[sc.id]&&IMGS[sc.id].includes(st.n))st.img=`./${sc.id}-${String(st.n).padStart(2,'0')}.jpg`;
+  const shot=$('shot');if(!st.tech){shot.classList.remove('orbit');shot.onerror=()=>shot.hidden=true;if(st.img){shot.src=st.img;shot.hidden=false;shot.style.animation='none';void shot.offsetWidth;shot.style.animation=''}else shot.hidden=true;}
+  if(!st.tech&&st.v==='bench')setBench(st.bench||['Ø266×12','Ø283×26 V','Ø266×22 V'],sc.id==='freins'?'DISQUE':sc.id==='vidange'?'HUILE':'BATTERIE');
+  P=level==='pro'&&!st.tech?(PRO[sc.id]||{})[st.n]||{}:{};
   if(P.val&&!P.vo)P.vo=[...P.val.o].sort(()=>Math.random()-.5);
-  $('tag').textContent=`Étape ${i+1} — ${st.tag}`;$('q').textContent=P.pq||st.q;$('ctx').textContent=P.pctx||st.ctx;
+  $('tag').textContent=st.tech?'Question de techno':`Étape ${i+1} — ${st.tag}`;$('q').textContent=P.pq||st.q;$('ctx').textContent=P.pctx||st.ctx;
   phase=P.tool&&inHand!==P.tool?'tool':'choice';toolChip();
   renderOpts();
   $('fb').className='fb';$('next').className='next';hud();
@@ -841,8 +913,12 @@ async function ranking(){
    <div class="lvl"><button class="lv${rkL==='apprenti'?' on':''}" data-rl="apprenti">Débutant</button><button class="lv${rkL==='pro'?' on':''}" data-rl="pro">Pro</button></div>
    ${rows.length?`<table class="rank"><thead><tr><th>#</th><th>Joueur</th><th>Note</th><th>Casse</th></tr></thead><tbody>${rows.map((d,k)=>`<tr${d.prenom===player.first&&d.nom===player.last?' class="me"':''}><td>${k+1}</td><td><b>${esc(d.prenom||'')} ${esc(d.nom||'')}</b><br><small>${esc(d.date||'')}</small></td><td><b>${esc(d.note)}/20</b><br><small>${esc(d.points)} pts</small></td><td>${(+d.casse).toLocaleString('fr-FR')} €</td></tr>`).join('')}</tbody></table>`:'<p class="ctx">Pas encore de score pour cette mission et ce niveau.</p>'}
    <p class="note">${shared?'Classement partagé : meilleur score de chaque joueur.':'Classement de ce téléphone seulement (le classement partagé n\'est pas encore branché).'}</p>
+   <button class="lnk" id="rkReset" style="margin:6px 0">${rkResetAsk?'Confirmer : effacer tous les scores de ce téléphone':'Effacer mes scores sur ce téléphone'}</button>
    <button class="back" id="back">← Menu des missions</button>`;
 }
+let rkResetAsk=false;
+function resetLocal(){if(!rkResetAsk){rkResetAsk=true;return ranking()}rkResetAsk=false;
+  try{Object.keys(localStorage).filter(k=>k.startsWith('atelier-best-')||k==='atelier-scores').forEach(k=>localStorage.removeItem(k))}catch(e){}ranking()}
 function sound(bad){
   try{audio=audio||new AudioContext();const t=audio.currentTime;
     if(bad){const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.5,audio.sampleRate),d=b.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*(1-j/d.length)**2;n.buffer=b;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.connect(f).connect(audio.destination);n.start(t)}
@@ -875,13 +951,13 @@ function pick(k){
   if(o.r==='ok'){
     if(!tried){pts+=10;firstTry++}
     $('opts').querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add('right');
-    fb.className='fb show good';fb.innerHTML=`<strong>Bon geste !</strong>${o.e}`;
+    fb.className='fb show good';fb.innerHTML=`<strong>${st.tech?'Bonne réponse !':'Bon geste !'}</strong>${o.e}`;
     fx('OK !',false);sound(false);$('next').className='next show';
     $('next').textContent=i===STEPS.length-1?'Voir le bilan →':'Étape suivante →';
   }else{
     tried=true;btn.disabled=true;btn.classList.add('wrong');cost+=o.c||0;
     if(o.r==='ko'){lives--;fx(o.fx||'CRAC !',true);sound(true)}else{pts=Math.max(0,pts-3)}
-    fb.className='fb show bad';fb.innerHTML=`<strong>${o.r==='ko'?'Casse'+(o.c?` : ${o.c.toLocaleString('fr-FR')} € pour le garage`:''):'Pas le bon geste'}</strong>${o.e} Choisis une autre solution.`;
+    fb.className='fb show bad';fb.innerHTML=`<strong>${o.r==='ko'?'Casse'+(o.c?` : ${o.c.toLocaleString('fr-FR')} € pour le garage`:''):st.tech?'Pas la bonne réponse':'Pas le bon geste'}</strong>${o.e} Choisis une autre solution.`;
     hud();if(lives<=0)return setTimeout(()=>end(true),1400);
   }
   hud();
@@ -908,6 +984,7 @@ panel.addEventListener('click',e=>{
   const c=e.target.closest('.card');if(c){if(!savePlayer())return;return start(c.dataset.s)}
   if(e.target.closest('#bRank')){savePlayer(true);return ranking()}
   const rf=e.target.closest('[data-rm],[data-rl]');if(rf){if(rf.dataset.rm)rkM=rf.dataset.rm;if(rf.dataset.rl)rkL=rf.dataset.rl;return ranking()}
+  if(e.target.closest('#rkReset'))return resetLocal();
   if(e.target.closest('#tfpIn')){tfpAsk=true;tfpErr='';menu();setTimeout(()=>$('tfpCode')?.focus(),50);return}
   if(e.target.closest('#tfpOk'))return tfpTry();
   if(e.target.closest('#tfpOut')){tfp=false;blocF=0;store.set('atelier-tfp',false);return menu()}
