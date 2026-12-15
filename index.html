@@ -309,11 +309,116 @@ const BATTERIE=[
 ];
 
 /* illustrations disponibles (numéros d'étape) */
-const IMGS={freins:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],vidange:[],batterie:[]};
+const IMGS={freins:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],vidange:[],batterie:[],tambour:[1,2,3,4,5,6,7,8,9,10,11,12],purge:[1,2,3,4,5,6,7,8,9,10,11,12]};
+
+const TAMBOUR=[
+{tag:"Préparation",v:'close',q:"Avant de déposer le tambour arrière, que fais-tu ?",ctx:"Peugeot 208 levée, roue arrière droite déposée. Véhicule calé, boîte au neutre.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Je desserre complètement le frein à main",r:'ok',e:"Frein à main serré, les mâchoires plaquent le tambour : impossible de le sortir sans casse."},
+ {t:"Je laisse le frein à main serré pour que rien ne bouge",r:'ko',e:"Le tambour reste bloqué par les mâchoires : tu arraches les garnitures en tirant.",c:140,fx:"CRAC !"},
+ {t:"Je débranche la batterie",r:'meh',e:"Inutile pour cette intervention : ce n'est pas le bon geste ici."}]},
+{tag:"Dépose",v:'close',q:"Le tambour ne vient pas : il bute sur une lèvre d'usure. Que fais-tu ?",ctx:"Frein à main desserré.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Je ramène le rattrapage d'usure au minimum, puis petits coups de maillet sur le pourtour",r:'ok',e:"Les mâchoires se resserrent, le tambour passe la lèvre d'usure sans forcer."},
+ {t:"Gros coups de marteau sur le bord du tambour",r:'ko',e:"La fonte est cassante : tambour fêlé, éclats projetés.",c:90,fx:"CRAC !"},
+ {t:"Je fais levier avec un pied de biche contre le flasque",r:'ko',e:"Flasque tordu, cylindre de roue déplacé : fuite de liquide.",c:180,fx:"CRAC !"}]},
+{tag:"Contrôle",v:'close',q:"Comment contrôles-tu le tambour ?",ctx:"Tambour déposé.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Je mesure le diamètre intérieur et je le compare à la cote maxi (gravée ou doc)",r:'ok',e:"Au-delà de la cote maxi, le tambour se remplace."},
+ {t:"À l'œil, il a l'air bon",r:'meh',e:"Un contrôle se fait par la mesure, pas à l'œil."},
+ {t:"Je mesure l'épaisseur extérieure au réglet",r:'meh',e:"On contrôle le diamètre intérieur de la piste de frottement, pas l'extérieur."}]},
+{tag:"Sécurité",v:'close',q:"Il y a beaucoup de poussière de garniture. Comment nettoies-tu ?",ctx:"Mâchoires visibles, poussière grise partout.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Nettoyant frein et chiffon, sans soufflette, masque si besoin",r:'ok',e:"La poussière de frein ne doit pas être mise en suspension dans l'air que tu respires."},
+ {t:"Un bon coup de soufflette à air comprimé",r:'ko',e:"Tu respires le nuage de poussière et tu en mets partout dans l'atelier.",c:0,fx:"ATTENTION !"},
+ {t:"Je laisse, ça ne gêne pas",r:'meh',e:"La poussière gêne le contrôle des pièces et le remontage."}]},
+{tag:"Démontage",v:'close',q:"Comment déposes-tu les ressorts de rappel ?",ctx:"Avant tout démontage.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Je prends une photo de l'ensemble, puis j'utilise la pince à ressorts de frein",r:'ok',e:"La photo évite les erreurs au remontage ; la pince tient le ressort sans qu'il parte."},
+ {t:"Je force avec un tournevis",r:'ko',e:"Le ressort saute : blessure à la main ou au visage, ressort perdu.",c:30,fx:"AÏE !"},
+ {t:"À la pince multiprise",r:'meh',e:"Le ressort glisse et se déforme : il ne rappellera plus correctement."}]},
+{tag:"Cylindre de roue",v:'close',q:"Les mâchoires sont déposées. Que vérifies-tu ensuite ?",ctx:"Le cylindre de roue est visible en haut du flasque.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"J'écarte les cache-poussière du cylindre de roue pour chercher une fuite",r:'ok',e:"Une fuite sur des garnitures neuves les rend inutilisables : on remplace le cylindre si besoin."},
+ {t:"Rien, je remonte directement les neuves",r:'ko',e:"Le cylindre fuyait : garnitures neuves imbibées de liquide, freinage faible.",c:120,fx:"PLIC !"},
+ {t:"J'appuie sur la pédale pour voir si le piston sort",r:'ko',e:"Sans mâchoires, les pistons sortent du cylindre : fuite et purge obligatoire.",c:160,fx:"PSCHHH !"}]},
+{tag:"Pièces",v:'stand',q:"Tu remplaces les mâchoires…",ctx:"Seul le côté droit est usé.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Des deux côtés de l'essieu arrière",r:'ok',e:"Toujours par essieu, pour un freinage équilibré."},
+ {t:"Seulement à droite",r:'ko',e:"Freinage déséquilibré, la voiture se met de travers au freinage.",c:0,fx:"ÇA TIRE !"},
+ {t:"Seulement la mâchoire la plus usée",r:'ko',e:"Jamais une seule mâchoire : le jeu se remplace complet, par essieu.",c:0,fx:"FAUX !"}]},
+{tag:"Remontage",v:'close',q:"Comment remontes-tu les mâchoires neuves ?",ctx:"Kit de mâchoires et ressorts neufs.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Comme sur la photo et le côté opposé : mâchoire tendue et comprimée à leur place",r:'ok',e:"Une mâchoire inversée freine beaucoup moins bien."},
+ {t:"Au hasard, elles se ressemblent",r:'ko',e:"Mâchoires inversées : freinage faible et usure anormale.",c:0,fx:"FAUX !"},
+ {t:"Sans les ressorts, ils ne servent à rien",r:'ko',e:"Sans ressorts de rappel, les mâchoires frottent en permanence : tambour brûlant.",c:250,fx:"FUMÉE !"}]},
+{tag:"Réglage",v:'close',q:"Avant de reposer le tambour, comment règles-tu le rattrapage d'usure ?",ctx:"Mâchoires remontées.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Au minimum, pour que le tambour neuf passe, il se réglera ensuite tout seul",r:'ok',e:"Le rattrapage automatique se met en place en actionnant la pédale."},
+ {t:"Au maximum, pour que ça freine tout de suite",r:'ko',e:"Le tambour ne passe pas, ou il frotte en permanence et chauffe.",c:250,fx:"FUMÉE !"},
+ {t:"Je ne touche à rien",r:'meh',e:"Avec des garnitures neuves plus épaisses, le tambour risque de ne pas passer."}]},
+{tag:"Mise en place",v:'stand',q:"Le tambour et la roue sont remontés. Ensuite ?",ctx:"Véhicule toujours levé.",s:{w:1,up:1,cal:'on',disc:'new'},o:[
+ {t:"J'appuie plusieurs fois sur la pédale de frein pour mettre en place le rattrapage",r:'ok',e:"Les mâchoires viennent au contact du tambour : pédale ferme."},
+ {t:"Je redescends et je pars",r:'ko',e:"Premier freinage : pédale longue, la voiture freine mal.",c:900,fx:"BOUM !"},
+ {t:"Je serre le frein à main à fond plusieurs fois",r:'meh',e:"Ça ne remplace pas les appuis sur la pédale pour le rattrapage."}]},
+{tag:"Frein à main",v:'standG',q:"Comment règles-tu le frein à main ?",ctx:"Câbles accessibles.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Selon la méthode constructeur (nombre de crans), roues libres une fois desserré",r:'ok',e:"Le frein à main tient au bon nombre de crans et ne frotte pas une fois desserré."},
+ {t:"Je tends le câble au maximum",r:'ko',e:"Les mâchoires frottent en roulant : tambours brûlants, garnitures cuites.",c:300,fx:"FUMÉE !"},
+ {t:"Je n'y touche pas",r:'meh',e:"Après des mâchoires neuves, on contrôle toujours le réglage du frein à main."}]},
+{tag:"Contrôle final",v:'standG',q:"Dernière chose avant de rendre la voiture ?",ctx:"Roues remontées, serrées au couple.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Contrôle des roues qui tournent librement, essai routier et contrôle du frein à main",r:'ok',e:"On vérifie que rien ne frotte, puis l'efficacité réelle sur route."},
+ {t:"Je rends la voiture directement",r:'ko',e:"Un frein qui frotte ou un frein à main déréglé n'est découvert que par le client.",c:300,fx:"DANGER !"},
+ {t:"Je fais juste un tour du parking à fond",r:'meh',e:"L'essai se fait de façon progressive : les garnitures neuves doivent se roder."}]}
+];
+
+const PURGE=[
+{tag:"Produit",v:'hood',q:"Quel liquide de frein utilises-tu ?",ctx:"Purge complète du circuit de freinage de la Peugeot 208.",s:{up:0,hood:1},o:[
+ {t:"Celui indiqué sur le bouchon du bocal et dans la doc (DOT 4 pour cette 208)",r:'ok',e:"On respecte la norme indiquée par le constructeur."},
+ {t:"Du DOT 5 au silicone, c'est le meilleur",r:'ko',e:"Le DOT 5 au silicone ne se mélange pas avec un liquide DOT 4 : freinage compromis.",c:400,fx:"DANGER !"},
+ {t:"De l'huile moteur, c'est de l'huile aussi",r:'ko',e:"L'huile minérale fait gonfler tous les joints du circuit : tout le système est à changer.",c:2500,fx:"BOUM !"}]},
+{tag:"Bocal",v:'hood',q:"Avant d'ouvrir le bocal de liquide de frein…",ctx:"Capot ouvert.",s:{up:0,hood:1},o:[
+ {t:"Je nettoie autour du bouchon et je protège la peinture autour",r:'ok',e:"Pas de saleté dans le circuit, et le liquide de frein attaque la peinture."},
+ {t:"J'ouvre directement",r:'meh',e:"La saleté autour du bouchon peut tomber dans le bocal."},
+ {t:"Je vide le bocal à fond avant de commencer",r:'ko',e:"De l'air entre dans le maître-cylindre et le bloc ABS : purge à la valise obligatoire.",c:300,fx:"PSCHHH !"}]},
+{tag:"Méthode",v:'close',q:"Comment fais-tu la purge ?",ctx:"Véhicule levé, roues déposées.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"Appareil de purge sous pression (ou à deux personnes : pédale + vis de purge)",r:'ok',e:"Méthodes reconnues : le liquide neuf pousse l'ancien et l'air."},
+ {t:"J'ouvre la vis et je pompe la pédale à fond, sans tuyau",r:'ko',e:"L'air est réaspiré par la vis ouverte et le liquide gicle partout.",c:80,fx:"SPLASH !"},
+ {t:"J'ouvre toutes les vis en même temps et j'attends",r:'ko',e:"Le bocal se vide, de l'air entre dans tout le circuit.",c:300,fx:"PSCHHH !"}]},
+{tag:"Ordre",v:'close',q:"Dans quel ordre purges-tu les roues ?",ctx:"Quatre vis de purge à faire.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"Dans l'ordre préconisé par le constructeur (ServiceBox)",r:'ok',e:"L'ordre dépend du montage du circuit et du bloc ABS : on suit la doc."},
+ {t:"Au hasard",r:'meh',e:"Il peut rester de l'air dans une partie du circuit."},
+ {t:"Seulement la roue où j'ai travaillé",r:'ko',e:"Pour une purge complète, on fait les quatre roues.",c:0,fx:"FAUX !"}]},
+{tag:"Outillage",v:'calip',q:"Avec quoi ouvres-tu la vis de purge ?",ctx:"Vis de purge un peu grippée.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"Clé à œil (ou clé à tuyauter) de la bonne taille",r:'ok',e:"La clé tient les 6 pans : pas de vis arrondie."},
+ {t:"Pince multiprise",r:'ko',e:"Vis de purge arrondie : étrier à démonter, voire à remplacer.",c:160,fx:"CRAC !"},
+ {t:"Clé plate usée, en forçant",r:'ko',e:"La clé glisse et arrondit la vis.",c:160,fx:"CRAC !"}]},
+{tag:"Récupération",v:'calip',q:"Où va le liquide qui sort de la vis ?",ctx:"Vis de purge prête à être ouverte.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"Dans un flacon, par un tuyau transparent emmanché sur la vis",r:'ok',e:"On voit les bulles et le liquide ne coule pas partout."},
+ {t:"Par terre, je nettoierai après",r:'ko',e:"Le liquide de frein pollue et rend le sol glissant.",c:80,fx:"POLLUTION !"},
+ {t:"Dans un chiffon",r:'meh',e:"On ne voit pas les bulles, et le chiffon déborde vite."}]},
+{tag:"Contrôle",v:'calip',q:"Quand fermes-tu la vis de purge ?",ctx:"Le liquide coule dans le tuyau.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"Quand le liquide sort neuf, clair et sans bulles",r:'ok',e:"Plus d'air et plus d'ancien liquide sur cette roue."},
+ {t:"Dès que ça coule",r:'ko',e:"Il reste de l'air : pédale spongieuse.",c:0,fx:"DANGER !"},
+ {t:"Après 10 secondes, toujours pareil",r:'meh',e:"Le temps ne compte pas : on regarde la couleur et les bulles."}]},
+{tag:"Niveau",v:'hood',q:"Pendant la purge, que surveilles-tu au bocal ?",ctx:"Le niveau baisse à chaque roue.",s:{up:0,hood:1},o:[
+ {t:"Je complète pour ne jamais descendre sous le mini",r:'ok',e:"Si le bocal se vide, l'air entre dans le circuit."},
+ {t:"Rien, je complèterai à la fin",r:'ko',e:"Le bocal s'est vidé : de l'air dans le maître-cylindre et l'ABS.",c:300,fx:"PSCHHH !"},
+ {t:"Je remplis au ras du bouchon",r:'meh',e:"On reste entre mini et maxi, sinon ça déborde à la fermeture."}]},
+{tag:"Incident",v:'hood',q:"Du liquide de frein a coulé sur l'aile. Que fais-tu ?",ctx:"Quelques gouttes sur la peinture.",s:{up:0,hood:1},o:[
+ {t:"Je rince tout de suite à l'eau",r:'ok',e:"Le liquide de frein attaque la peinture : on rince sans attendre."},
+ {t:"J'essuierai à la fin",r:'ko',e:"Peinture cloquée : l'aile est à repeindre.",c:350,fx:"CRAC !"},
+ {t:"Je frotte avec du dégrippant",r:'ko',e:"Ça n'enlève pas le liquide et ça abîme encore plus le vernis.",c:350,fx:"CRAC !"}]},
+{tag:"Fin de purge",v:'standG',q:"Purge terminée, vis refermées. Comment est la pédale ?",ctx:"Moteur arrêté.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Je vérifie qu'elle est ferme et haute ; sinon je recommence la purge",r:'ok',e:"Une pédale molle signifie qu'il reste de l'air."},
+ {t:"Elle est molle mais ça ira en roulant",r:'ko',e:"Il reste de l'air : la voiture peut ne pas freiner.",c:900,fx:"DANGER !"},
+ {t:"Je n'appuie pas, je fais confiance à la purge",r:'meh',e:"On contrôle toujours la pédale avant de rouler."}]},
+{tag:"Déchets",v:'floor',q:"Que fais-tu du liquide récupéré dans le flacon ?",ctx:"Environ un demi-litre de liquide usagé.",s:{up:0,hood:1,rec:'full'},o:[
+ {t:"Bidon de collecte des déchets dangereux",r:'ok',e:"Le liquide de frein usagé est un déchet dangereux."},
+ {t:"Je le remets dans le bocal",r:'ko',e:"Il est chargé d'humidité et de bulles : le freinage s'affaiblit.",c:300,fx:"DANGER !"},
+ {t:"Dans l'évier",r:'ko',e:"Pollution de l'eau : interdit.",c:1500,fx:"POLLUTION !"}]},
+{tag:"Contrôle final",v:'standG',q:"Avant de rendre la voiture ?",ctx:"Niveau entre mini et maxi.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Bouchon serré, pas de fuite aux vis de purge, essai de freinage",r:'ok',e:"On vérifie l'étanchéité puis l'efficacité réelle."},
+ {t:"Je rends la voiture directement",r:'ko',e:"Une vis de purge mal serrée fuit : le client perd ses freins.",c:900,fx:"DANGER !"},
+ {t:"Je laisse le bouchon du bocal ouvert pour que ça respire",r:'ko',e:"Le liquide prend l'humidité de l'air et des saletés tombent dedans.",c:200,fx:"FAUX !"}]}
+];
+
 const SCEN=[
  {id:'freins',name:'Disques et plaquettes AV',desc:'Levage, étrier, disque grippé, piston, couples de serrage.',steps:FREINS},
  {id:'vidange',name:'Vidange et filtre à huile',desc:'Récupérateur, bouchon, joint, filtre, quantité, déchets.',steps:VIDANGE},
- {id:'batterie',name:'Remplacement batterie 12 V',desc:'Sécurité, ordre des bornes, choix de la batterie, initialisations.',steps:BATTERIE}
+ {id:'batterie',name:'Remplacement batterie 12 V',desc:'Sécurité, ordre des bornes, choix de la batterie, initialisations.',steps:BATTERIE},
+ {id:'tambour',name:'Freins arrière à tambour',desc:'Dépose du tambour, ressorts, cylindre de roue, rattrapage, frein à main.',steps:TAMBOUR},
+ {id:'purge',name:'Purge du circuit de freinage',desc:'Liquide, bocal, méthode, vis de purge, bulles, pédale, déchets.',steps:PURGE}
 ];
 
 /* Points de vue « yeux du mécano » : p position de la tête, t point regardé */
@@ -576,7 +681,7 @@ function show(){
 /* ===== MODE PRO : servante d'outils + ordinateur atelier ===== */
 const TOOLS=[
  ['Tiroir 1 — Clés',[['croix','Clé démonte-roue en croix'],['choc','Clé à choc pneumatique'],['dynamo','Clé dynamométrique'],['cliquet','Cliquet + douilles'],['oeil','Clé à œil / douille 6 pans'],['plate10','Clé plate de 10'],['molette','Clé à molette'],['filtre','Clé à filtre à huile']]],
- ['Tiroir 2 — Mesure et outils spécifiques',[['palmer','Palmer à disque'],['reglet','Réglet'],['repousse','Repousse-piston'],['multimetre','Multimètre'],['crochet',"Crochet d'étrier"]]],
+ ['Tiroir 2 — Mesure et outils spécifiques',[['palmer','Palmer à disque'],['reglet','Réglet'],['repousse','Repousse-piston'],['multimetre','Multimètre'],['crochet',"Crochet d'étrier"],['pinceress','Pince à ressorts de frein'],['purgeur','Appareil de purge'],['tuyau','Tuyau transparent + flacon']]],
  ['Tiroir 3 — Frappe et produits',[['maillet','Maillet'],['marteau','Marteau'],['tournevis','Tournevis plat'],['pince','Pince multiprise'],['brosse','Brosse métallique'],['nettoyant','Nettoyant frein'],['degrippant','Dégrippant'],['pate','Pâte spéciale freins'],['graisse','Graisse']]],
  ['Tiroir 4 — Protection',[['epi','Gants + lunettes'],['housse',"Housse d'aile"]]]
 ];
@@ -614,6 +719,16 @@ const PRO={
     {t:"5,0 litres",r:'ko',c:700,fx:'FUMÉE !',e:"Beaucoup trop d'huile pour ce petit 3 cylindres."},
     {t:"2,0 litres",r:'ko',c:1500,fx:'BOUM !',e:"Pas assez d'huile : lubrification insuffisante."}]}}
  },
+ tambour:{
+  2:{tool:'maillet'},
+  4:{tool:'nettoyant'},
+  5:{tool:'pinceress'}
+ },
+ purge:{
+  3:{tool:'purgeur'},
+  5:{tool:'oeil'},
+  6:{tool:'tuyau'}
+ },
  batterie:{
   2:{tool:'epi'},
   3:{tool:'plate10'},
@@ -632,6 +747,12 @@ const DOC={
  vidange:{tabs:[
   ['Lubrification',[['Huile préconisée','0W-30 — norme PSA B71 2312','W'],['Capacité avec filtre','3,5 L','W'],['Contenance du filtre','0,5 L','W']]],
   ['Couples de serrage',[['Bouchon de vidange','à relever','S'],['Filtre à huile','à relever (indication du filtre ou ServiceBox)','S']]]]},
+ tambour:{tabs:[
+  ['Freins arrière',[['Type','Tambour, rattrapage d\'usure automatique','W'],['Diamètre intérieur maxi du tambour','à relever','S'],['Épaisseur mini des garnitures','à relever','S']]],
+  ['Frein à main',[['Méthode de réglage','à relever (nombre de crans)','S']]]]},
+ purge:{tabs:[
+  ['Liquide de frein',[['Norme','DOT 4','W'],['Ordre de purge des roues','à relever','S'],['Purge du bloc ABS','À la valise si de l\'air est entré dans le bloc','W']]],
+  ['Couples de serrage',[['Vis de purge','à relever','S']]]]},
  batterie:{tabs:[
   ['Batterie',[['Tension','12 V','A'],['Capacité','70 Ah','W'],['Courant de démarrage (EN)','760 A','W'],['Technologie','AGM (Stop & Start)','W'],['Après remplacement','Déclarer la batterie à l\'outil de diagnostic','W']]],
   ['Couples de serrage',[['Cosses de batterie','à relever','S'],['Bride de maintien','à relever','S']]]]}
@@ -696,7 +817,7 @@ async function ranking(){
   list.filter(d=>d.mission===rkM&&d.niveau===rkL&&(d.nom||d.prenom)).forEach(d=>{const k=((d.prenom||'')+'|'+(d.nom||'')).toLowerCase();const b=best[k];const sc=(+d.note)*1e6+(+d.points)*1e3-(+d.casse);if(!b||sc>b.sc)best[k]={...d,sc}});
   const rows=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,50);
   panel.innerHTML=`<div class="tag">Classement des joueurs</div><h2>Qui est le meilleur mécano ?</h2>
-   <div class="lvl">${SCEN.map(s=>`<button class="lv${s.id===rkM?' on':''}" data-rm="${s.id}">${({freins:'Freins',vidange:'Vidange',batterie:'Batterie'})[s.id]}</button>`).join('')}</div>
+   <div class="lvl">${SCEN.map(s=>`<button class="lv${s.id===rkM?' on':''}" data-rm="${s.id}">${({freins:'Disques',vidange:'Vidange',batterie:'Batterie',tambour:'Tambours',purge:'Purge'})[s.id]}</button>`).join('')}</div>
    <div class="lvl"><button class="lv${rkL==='apprenti'?' on':''}" data-rl="apprenti">Apprenti</button><button class="lv${rkL==='pro'?' on':''}" data-rl="pro">Pro</button></div>
    ${rows.length?`<table class="rank"><thead><tr><th>#</th><th>Joueur</th><th>Note</th><th>Casse</th></tr></thead><tbody>${rows.map((d,k)=>`<tr${d.prenom===player.first&&d.nom===player.last?' class="me"':''}><td>${k+1}</td><td><b>${esc(d.prenom||'')} ${esc(d.nom||'')}</b><br><small>${esc(d.date||'')}</small></td><td><b>${esc(d.note)}/20</b><br><small>${esc(d.points)} pts</small></td><td>${(+d.casse).toLocaleString('fr-FR')} €</td></tr>`).join('')}</tbody></table>`:'<p class="ctx">Pas encore de score pour cette mission et ce niveau.</p>'}
    <p class="note">${shared?'Classement partagé : meilleur score de chaque joueur.':'Classement de ce téléphone seulement (le classement partagé n\'est pas encore branché).'}</p>
