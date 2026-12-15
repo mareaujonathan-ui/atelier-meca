@@ -80,7 +80,7 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
 .note{font-size:13px;color:var(--mute);margin:0}
-.who{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.who{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .who label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mute)}
 .who input,.who select{font:inherit;font-size:16px;color:var(--ink);background:#24282d;border:2px solid var(--line);border-radius:10px;padding:10px;min-height:48px}
 .who input.err{border-color:#d9372b}
@@ -542,8 +542,8 @@ function menu(){
      <button class="lv${level==='apprenti'?' on':''}" data-l="apprenti">Apprenti · 3 jokers</button>
      <button class="lv${level==='pro'?' on':''}" data-l="pro">Pro · 1 joker, servante et ordinateur</button>
    </div>
-   <div class="who"><label>Prénom ou pseudo<input id="pName" maxlength="20" autocomplete="off" value="${esc(player.name||'')}"></label>
-     <label>Classe<select id="pClass">${CLASSES.map(c=>`<option${c===player.cls?' selected':''}>${c}</option>`).join('')}</select></label></div>
+   <div class="who"><label>Prénom<input id="pFirst" maxlength="20" autocomplete="given-name" value="${esc(player.first||'')}"></label>
+     <label>Nom<input id="pLast" maxlength="25" autocomplete="family-name" value="${esc(player.last||'')}"></label></div>
    <button class="pb" id="bRank">Classement des joueurs</button>
    <div class="cards">${SCEN.map((s,n)=>{const b=store.get('atelier-best-'+s.id+'-'+level);return `<button class="card" data-s="${s.id}"><i>Mission n°${n+1}</i><b>${s.name}</b><span>${s.desc}</span><em>${s.steps.length} étapes${b?` · meilleur score : ${b.note}/20`:''}</em></button>`}).join('')}</div>
    <p class="note">Le meilleur score est enregistré sur ce téléphone, par niveau.</p>`;
@@ -668,13 +668,15 @@ function takeTool(id){
 function toolChip(){const c=$('inhand');if(c)c.textContent=inHand?`Outil en main : ${TOOLNAME[inHand]}`:'Aucun outil en main'}
 
 /* ===== CLASSEMENT ===== */
-const CLASSES=['MA G2','MVA 2 G1','Autre groupe'];
-let player=store.get('atelier-player')||{name:'',cls:CLASSES[0]},rkM='freins',rkL='apprenti';
+let player=store.get('atelier-player2')||{first:'',last:''},rkM='freins',rkL='apprenti';
 const SCORE_URL=(window.ATELIER_CONFIG&&window.ATELIER_CONFIG.scoreUrl)||'';
 function savePlayer(silent){
-  const n=$('pName'),c=$('pClass');if(!n)return true;
-  player={name:n.value.trim().slice(0,20),cls:c.value};store.set('atelier-player',player);
-  if(!player.name&&!silent){n.focus();n.placeholder='Écris ton prénom ou un pseudo';n.classList.add('err');return false}
+  const f=$('pFirst'),l=$('pLast');if(!f)return true;
+  player={first:f.value.trim().slice(0,20),last:l.value.trim().slice(0,25)};store.set('atelier-player2',player);
+  if(silent)return true;
+  for(const el of [f,l]){el.classList.toggle('err',!el.value.trim())}
+  if(!player.first){f.focus();return false}
+  if(!player.last){l.focus();return false}
   return true;
 }
 function sendScore(d){
@@ -691,12 +693,12 @@ async function ranking(){
   panel.innerHTML=`<div class="tag">Classement des joueurs</div><h2>Qui est le meilleur mécano ?</h2><p class="ctx">Chargement…</p>`;
   const {list,shared}=await loadScores();
   const best={};
-  list.filter(d=>d.mission===rkM&&d.niveau===rkL&&d.nom).forEach(d=>{const k=(d.nom+'|'+d.classe).toLowerCase();const b=best[k];const sc=(+d.note)*1e6+(+d.points)*1e3-(+d.casse);if(!b||sc>b.sc)best[k]={...d,sc}});
+  list.filter(d=>d.mission===rkM&&d.niveau===rkL&&(d.nom||d.prenom)).forEach(d=>{const k=((d.prenom||'')+'|'+(d.nom||'')).toLowerCase();const b=best[k];const sc=(+d.note)*1e6+(+d.points)*1e3-(+d.casse);if(!b||sc>b.sc)best[k]={...d,sc}});
   const rows=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,50);
   panel.innerHTML=`<div class="tag">Classement des joueurs</div><h2>Qui est le meilleur mécano ?</h2>
    <div class="lvl">${SCEN.map(s=>`<button class="lv${s.id===rkM?' on':''}" data-rm="${s.id}">${({freins:'Freins',vidange:'Vidange',batterie:'Batterie'})[s.id]}</button>`).join('')}</div>
    <div class="lvl"><button class="lv${rkL==='apprenti'?' on':''}" data-rl="apprenti">Apprenti</button><button class="lv${rkL==='pro'?' on':''}" data-rl="pro">Pro</button></div>
-   ${rows.length?`<table class="rank"><thead><tr><th>#</th><th>Joueur</th><th>Note</th><th>Casse</th></tr></thead><tbody>${rows.map((d,k)=>`<tr${d.nom===player.name&&d.classe===player.cls?' class="me"':''}><td>${k+1}</td><td><b>${esc(d.nom)}</b><br><small>${esc(d.classe||'')} · ${esc(d.date||'')}</small></td><td><b>${esc(d.note)}/20</b><br><small>${esc(d.points)} pts</small></td><td>${(+d.casse).toLocaleString('fr-FR')} €</td></tr>`).join('')}</tbody></table>`:'<p class="ctx">Pas encore de score pour cette mission et ce niveau.</p>'}
+   ${rows.length?`<table class="rank"><thead><tr><th>#</th><th>Joueur</th><th>Note</th><th>Casse</th></tr></thead><tbody>${rows.map((d,k)=>`<tr${d.prenom===player.first&&d.nom===player.last?' class="me"':''}><td>${k+1}</td><td><b>${esc(d.prenom||'')} ${esc(d.nom||'')}</b><br><small>${esc(d.date||'')}</small></td><td><b>${esc(d.note)}/20</b><br><small>${esc(d.points)} pts</small></td><td>${(+d.casse).toLocaleString('fr-FR')} €</td></tr>`).join('')}</tbody></table>`:'<p class="ctx">Pas encore de score pour cette mission et ce niveau.</p>'}
    <p class="note">${shared?'Classement partagé : meilleur score de chaque joueur.':'Classement de ce téléphone seulement (le classement partagé n\'est pas encore branché).'}</p>
    <button class="back" id="back">← Menu des missions</button>`;
 }
@@ -746,7 +748,7 @@ function pick(k){
 function end(fired){
   const note=Math.round(firstTry/STEPS.length*20);
   if(!fired){const key='atelier-best-'+sc.id+'-'+level,b=store.get(key);if(!b||note>b.note)store.set(key,{note,cost})}
-  sendScore({nom:player.name,classe:player.cls,mission:sc.id,niveau:level,note:fired?0:note,points:pts,casse:cost,termine:!fired});
+  sendScore({prenom:player.first,nom:player.last,mission:sc.id,niveau:level,note:fired?0:note,points:pts,casse:cost,termine:!fired});
   menuMode=false;$('shot').hidden=true;setState({w:1,up:0},'standG');
   panel.innerHTML=`<div class="tag">${esc(sc.name)} · niveau ${level==='pro'?'Pro':'Apprenti'}</div>
    <h2>${fired?'Le patron te convoque : trop de casse !':'Note : '+note+' / 20'}</h2>
