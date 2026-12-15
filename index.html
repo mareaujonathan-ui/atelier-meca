@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0f1113">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Atelier méca : jeu d'interventions</title>
+<meta name="claude:search" content="Jeu pédagogique de mécanique automobile en vue à la première personne, en 3D, pensé pour le téléphone : menu de trois interventions (disques et plaquettes, vidange et filtre à huile, batterie 12 V), deux niveaux, et choix du bon geste à chaque étape. Une mauvaise décision provoque une casse avec étincelles, son coût et l'explication. Style simulateur d'atelier.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#15171a;--panel:#1d2024;--ink:#f2f0ec;--mute:#a9adb3;--red:#f0892b;--steel:#c9ced4;--ok:#4cbb6c;--line:#33373d;--or:#f0892b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0;text-transform:uppercase;letter-spacing:.01em}
+h1,h2{color:#f2f0ec}
+button{font:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:#0f1113;color:#fff;padding:8px 14px;border-bottom:3px solid var(--red)}
+header .in{max-width:1240px;margin:auto;display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(17px,3.2vw,26px)}
+.hud{display:flex;gap:14px;flex-wrap:wrap;font-weight:700;font-size:14px}
+.hud b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:18px;margin-inline-start:4px;color:var(--or)}
+</style>
+<header><div class="in">
+  <h1 id="title">Atelier méca</h1>
+  <div class="hud">
+    <span>Étape<b id="hStep">1/15</b></span>
+    <span>Points<b id="hPts">0</b></span>
+    <span>Casse<b id="hCost">0 €</b></span>
+    <span>Joker<b id="hLives">♥♥♥</b></span>
+  </div>
+</div></header>
+
+<style>
+#wrap{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr)}
+#view{position:relative;height:50svh;min-height:260px;background:#2b2d33;overflow:hidden;touch-action:none}
+#view canvas{display:block;width:100%;height:100%}
+.load{position:absolute;inset:0;display:grid;place-items:center;color:#ddd;text-align:center;padding:20px}
+.hint{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:4px 10px;border-radius:6px;pointer-events:none}
+.flash{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+.flash.on{animation:fl 1.6s forwards}
+.flash.bad{background:radial-gradient(circle,rgba(200,30,20,.12),rgba(200,30,20,.55))}
+.flash.good{background:radial-gradient(circle,rgba(31,138,76,.05),rgba(31,138,76,.4))}
+.flash .big{color:#fff;font-size:clamp(48px,13vw,110px);transform:rotate(-6deg);text-shadow:4px 4px 0 #000;-webkit-text-stroke:2px #000;background:none;filter:none}
+#shot{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;animation:kb 14s ease-out forwards}
+#shot.orbit{animation:orbit 26s ease-in-out infinite alternate;transform-origin:56% 55%}
+@keyframes orbit{0%{transform:perspective(900px) scale(1.32) translateX(9%) rotateY(-7deg)}50%{transform:perspective(900px) scale(1.18) translateX(0) rotateY(0)}100%{transform:perspective(900px) scale(1.32) translateX(-9%) rotateY(7deg)}}
+@keyframes kb{from{transform:scale(1.12)}to{transform:scale(1)}}
+.vig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5))}
+@keyframes fl{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}30%{transform:scale(1)}80%{opacity:1}100%{opacity:0}}
+.panel{background:var(--panel);padding:16px;display:flex;flex-direction:column;gap:12px}
+.tag{align-self:flex-start;background:var(--red);color:#111;font-weight:800;font-size:13px;padding:3px 10px;border-radius:4px;text-transform:uppercase}
+.panel h2{font-size:clamp(20px,4.5vw,28px)}
+.ctx{color:var(--mute);margin:0}
+.opts{display:grid;gap:10px}
+.opt{text-align:start;background:rgba(255,255,255,.05);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;min-height:56px;font-weight:700;font-size:16px}
+.opt:not(:disabled):active{border-color:var(--red)}
+.opt:active:not(:disabled){border-color:var(--red)}
+@media(hover:hover){.opt:hover:not(:disabled){border-color:var(--red)}}
+.opt:disabled{opacity:.45;cursor:default}
+.opt.wrong{border-color:var(--red);opacity:1;background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.opt.right{border-color:var(--ok);opacity:1;background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.fb{border-radius:10px;padding:12px 14px;display:none}
+.fb.show{display:block}
+.fb.bad{background:rgba(220,50,40,.12);border:2px solid #d9372b}
+.fb.good{background:rgba(76,187,108,.1);border:2px solid var(--ok)}
+.fb strong{display:block;margin-bottom:4px}
+.next{align-self:stretch;background:var(--red);color:#111!important;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-weight:800;min-height:52px;display:none;text-transform:uppercase;letter-spacing:.03em}
+.next.show{display:block}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--red);width:0;transition:width .4s}
+.note{font-size:13px;color:var(--mute);margin:0}
+.who{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.who label{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--mute)}
+.who input,.who select{font:inherit;font-size:16px;color:var(--ink);background:#24282d;border:2px solid var(--line);border-radius:10px;padding:10px;min-height:48px}
+.who input.err{border-color:#d9372b}
+.rank{width:100%;border-collapse:collapse;font-size:15px}.rank th{text-align:start;color:var(--mute);font-size:13px;padding:6px 4px;border-bottom:2px solid var(--line)}
+.rank td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}.rank td:first-child{font-family:Anton,Impact,sans-serif;font-size:20px;color:var(--red);width:2.2em}
+.rank small{color:var(--mute)}.rank tr.me td{background:rgba(240,137,43,.12)}
+.probar{display:flex;gap:8px;flex-wrap:wrap}
+.pb{flex:1 1 150px;background:#2a2e34;color:var(--ink);border:2px solid var(--red);border-radius:10px;padding:10px 12px;font-weight:800;min-height:48px}
+.chip{margin:0;font-size:14px;color:var(--mute)}
+.need{border:2px dashed var(--line);border-radius:12px;padding:14px;display:grid;gap:10px}.need p{margin:0}
+.vq{margin:4px 0 0;font-weight:800;color:var(--red)}
+.modal{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:grid;place-items:center;padding:12px}
+.modal[hidden]{display:none}
+.win{background:var(--panel);border:2px solid var(--line);border-radius:14px;width:min(560px,100%);max-height:88svh;overflow:auto;padding:14px;display:grid;gap:10px}
+.wh{display:flex;justify-content:space-between;align-items:center;gap:10px}.wh b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px;text-transform:uppercase}
+.x{background:none;border:2px solid var(--line);color:var(--ink);border-radius:8px;padding:8px 12px;min-height:44px;font-weight:700}
+.drawer{background:#262a30;border:2px solid #3a3f46;border-inline-start:6px solid var(--red);border-radius:8px}
+.drawer summary{padding:12px;font-weight:800;cursor:pointer;min-height:44px}
+.tg{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;padding:0 10px 12px}
+.tool{background:#1b1e22;color:var(--ink);border:2px solid #3a3f46;border-radius:8px;padding:10px;min-height:52px;font-weight:700;text-align:start}
+.pc{background:#0e1a22;border:3px solid #3a3f46;border-radius:10px;padding:12px;color:#d6e6ef;display:grid;gap:10px}
+.pcveh{font-weight:800;color:#8fd0ff}
+.pctabs{display:flex;gap:6px;flex-wrap:wrap}
+.pct{background:#16283a;color:#d6e6ef;border:1px solid #2c4a63;border-radius:6px;padding:8px 10px;min-height:44px;font-weight:700}
+.pct.on{background:#2c6a96;border-color:#2c6a96}
+.pc table{border-collapse:collapse;width:100%;font-size:15px}.pc td{border-bottom:1px solid #22384a;padding:8px 4px;vertical-align:top}
+.pcnote{margin:0;font-size:13px;color:#8aa3b3}
+.st{font-size:12px;font-weight:700}.stA{color:#7fe0a0}.stW{color:#ffc56b}.stS{color:#ff9a8a}
+.back{align-self:flex-start;background:none;border:0;color:var(--steel);font-weight:800;padding:10px 0;min-height:44px}
+.lvl{display:flex;gap:8px;flex-wrap:wrap}
+.lv{flex:1 1 140px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:700;min-height:44px}
+.lv.on{background:var(--ink);color:#111;border-color:var(--ink)}
+.cards{display:grid;gap:10px}
+.card{display:grid;gap:4px;text-align:start;background:#24282d;color:var(--ink);border:2px solid var(--line);border-inline-start:6px solid var(--red);border-radius:10px;padding:14px 16px}
+.card i{font-style:normal;justify-self:start;background:#3a3f46;color:#f2f0ec;font-weight:800;font-size:12px;padding:2px 8px;border-radius:5px;text-transform:uppercase}
+.card b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;text-transform:uppercase;color:var(--ink)}
+.card span{color:var(--mute)}
+.card em{font-style:normal;font-weight:700;color:var(--steel);font-size:14px}
+@media(hover:hover){.card:hover{border-color:var(--red)}}
+@media (orientation:landscape) and (min-width:700px){
+  #wrap{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  #view{height:calc(100svh - 52px)}
+  .panel{max-height:calc(100svh - 52px);overflow-y:auto}
+}
+</style>
+<div id="wrap">
+  <div id="view">
+    <div class="load" id="load">Chargement de l'atelier 3D…</div>
+    <div class="hint" id="hint">Glisse le doigt pour regarder autour</div>
+    <img id="shot" alt="" hidden>
+    <div class="vig"></div>
+    <div class="flash" id="flash"><div class="big" id="flashTxt">CRAC !</div></div>
+  </div>
+  <section class="panel" id="panel">
+    <p class="ctx">Chargement…</p>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+{
+/* ===== Étapes (modifiables) =====
+   s : w roue montée, up véhicule levé, cal 'on'|'hang', disc 'old'|'new'|'none'|'oily'
+   v : point de vue de la caméra (voir VIEWS) */
+const FREINS=[
+{tag:"Préparation",v:'crouch',q:"Avant de lever la voiture, que fais-tu ?",ctx:"Le client signale un bruit métallique au freinage. Véhicule au sol, frein de stationnement serré.",s:{w:1,up:0,cal:'on',disc:'old'},o:[
+ {t:"Je débloque les écrous de roue d'un quart de tour, véhicule au sol",r:'ok',e:"Au sol, la roue ne peut pas tourner : on débloque facilement et en sécurité."},
+ {t:"Je lève directement, je débloquerai en l'air",r:'meh',e:"La roue tourne dans le vide, il faut quelqu'un sur la pédale : tu perds du temps."},
+ {t:"Je dévisse entièrement les écrous au sol pour gagner du temps",r:'ko',e:"La roue n'est plus tenue : au levage elle peut se déboîter et tomber sur un pied.",c:150,fx:"ATTENTION !"}]},
+{tag:"Levage",v:'under',q:"Où places-tu les bras du pont ?",ctx:"Pont 2 colonnes.",s:{w:1,up:0,cal:'on',disc:'old'},o:[
+ {t:"Sous le carter d'huile, c'est solide",r:'ko',e:"Carter enfoncé, fuite d'huile : moteur à vidanger et carter à remplacer.",c:380,fx:"CRAC !"},
+ {t:"Aux points de levage préconisés, tampons bien centrés",r:'ok',e:"Les points de levage sont renforcés et indiqués par le constructeur."},
+ {t:"N'importe où sous le bas de caisse",r:'ko',e:"Bas de caisse plié et véhicule instable sur le pont.",c:420,fx:"CRAC !"}]},
+{tag:"Contrôle",v:'close',q:"Comment vérifies-tu l'usure du disque ?",ctx:"Roue déposée.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"À l'œil, il a l'air creusé",r:'meh',e:"Un avis à l'œil n'est pas une mesure : tu ne peux pas justifier le remplacement au client."},
+ {t:"Au palmer à disque, comparé à la cote mini (gravée ou doc constructeur)",r:'ok',e:"Mesure fiable sur la piste, sans la lèvre d'usure. Sous la cote mini : remplacement."},
+ {t:"Au réglet",r:'meh',e:"Le réglet ne mesure pas au dixième et tombe sur la lèvre du bord."}]},
+{tag:"Étrier",v:'close',q:"Les vis de guide sont déposées. Où mets-tu l'étrier ?",ctx:"Le flexible de frein est toujours raccordé.",s:{w:0,up:1,cal:'on',disc:'old'},o:[
+ {t:"Je le laisse pendre par le flexible",r:'ko',e:"Le flexible se fissure à l'intérieur : à remplacer, puis purge du circuit.",c:90,fx:"CRAC !"},
+ {t:"Je débranche le flexible pour être tranquille",r:'ko',e:"Liquide de frein partout (il attaque la peinture) et purge complète obligatoire.",c:120,fx:"SPLASH !"},
+ {t:"Je le suspends avec un crochet à la suspension",r:'ok',e:"Le flexible ne travaille pas, le circuit reste fermé."}]},
+{tag:"Sécurité",v:'calip',q:"Un collègue s'installe au volant pour déplacer la voiture. Que fais-tu ?",ctx:"L'étrier est suspendu, sans plaquettes ni disque devant le piston.",s:{w:0,up:1,cal:'hang',disc:'old'},o:[
+ {t:"Je l'arrête et je pose un panneau « freins démontés » sur le volant",r:'ok',e:"Un appui sur la pédale ferait sortir le piston de l'étrier."},
+ {t:"Je le laisse faire, il connaît son métier",r:'ko',e:"Il pompe sur la pédale : le piston sort, fuite au joint, étrier à remplacer.",c:160,fx:"PSCHHH !"},
+ {t:"Je lui dis juste de ne pas trop appuyer",r:'ko',e:"Un seul appui suffit pour sortir le piston.",c:160,fx:"PSCHHH !"}]},
+{tag:"Dépose disque",v:'close',q:"Le disque est grippé sur le moyeu. Comment le sors-tu ?",ctx:"Chape et vis de maintien déposées.",s:{w:0,up:1,cal:'hang',disc:'old'},o:[
+ {t:"Dégrippant, puis maillet sur le bol du disque (ou vis d'extraction)",r:'ok',e:"On frappe sur la pièce qui part à la casse, jamais sur le roulement."},
+ {t:"Gros coups de marteau sur le moyeu",r:'ko',e:"Les chocs marquent le roulement de roue : il ronflera dans 1 000 km.",c:140,fx:"BOUM !"},
+ {t:"Je chauffe au chalumeau",r:'ko',e:"Graisse du roulement brûlée, capteur ABS fondu à côté.",c:210,fx:"FLAMMES !"}]},
+{tag:"Moyeu",v:'close',q:"La face d'appui du moyeu est rouillée. Que fais-tu ?",ctx:"Disque usé déposé.",s:{w:0,up:1,cal:'hang',disc:'none'},o:[
+ {t:"Je remonte directement, la rouille c'est rien",r:'ko',e:"Le disque est monté de travers : voile, vibrations au volant, le client revient.",c:110,fx:"VOILÉ !"},
+ {t:"Je mets de la graisse sur la face d'appui",r:'meh',e:"La graisse retient la saleté et peut passer sur la piste. On nettoie à sec."},
+ {t:"Je nettoie à la brosse métallique jusqu'à un appui propre",r:'ok',e:"Face d'appui plane et propre : le disque tourne rond."}]},
+{tag:"Pièces",v:'bench',bench:['Ø266×12','Ø283×26 V','Ø266×22 V'],q:"L'OR indique : disque Ø 266 × 22 mm ventilé. Lequel prends-tu ?",ctx:"Trois cartons sur l'établi.",s:{w:0,up:1,cal:'hang',disc:'none'},o:[
+ {t:"Ø 266 × 12 mm plein",r:'ko',e:"Trop fin : le piston va trop loin, l'étrier ne travaille plus correctement.",c:70,fx:"FAUX !"},
+ {t:"Ø 283 × 26 mm ventilé",r:'ko',e:"C'est le disque d'un autre modèle : trop grand et trop épais pour l'étrier de cette 208.",c:70,fx:"FAUX !"},
+ {t:"Ø 266 × 22 mm ventilé",r:'ok',e:"Référence conforme à l'OR et au véhicule."}]},
+{tag:"Pièces",v:'stand',q:"Tu remplaces les disques et plaquettes…",ctx:"Seul le côté gauche fait du bruit.",s:{w:0,up:1,cal:'hang',disc:'none'},o:[
+ {t:"Seulement à gauche, c'est lui qui est usé",r:'ko',e:"Freinage déséquilibré : la voiture tire d'un côté. Refus au contrôle technique possible.",c:0,fx:"ÇA TIRE !"},
+ {t:"Des deux côtés du même essieu",r:'ok',e:"On remplace toujours par essieu pour garder un freinage équilibré."},
+ {t:"Sur les quatre roues par principe",r:'meh',e:"Inutile si l'arrière est dans les cotes : le client paie pour rien."}]},
+{tag:"Disque neuf",v:'close',q:"Le disque neuf est recouvert d'un film huileux. Que fais-tu ?",ctx:"Protection anticorrosion d'usine.",s:{w:0,up:1,cal:'hang',disc:'oily'},o:[
+ {t:"Je le monte tel quel",r:'ko',e:"Les plaquettes s'imprègnent : freinage gras et faible.",c:95,fx:"ÇA GLISSE !"},
+ {t:"Je le dégraisse au nettoyant frein des deux côtés",r:'ok',e:"Piste propre et sèche, les plaquettes accrochent dès le départ."},
+ {t:"Je passe un coup de dégrippant pour le protéger",r:'ko',e:"Tu ajoutes un produit gras : plaquettes neuves bonnes à jeter.",c:95,fx:"ÇA GLISSE !"}]},
+{tag:"Piston",v:'calip',q:"Comment repousses-tu le piston d'étrier ?",ctx:"Plaquettes neuves plus épaisses que les anciennes.",s:{w:0,up:1,cal:'hang',disc:'new'},o:[
+ {t:"Repousse-piston, en surveillant le niveau du bocal",r:'ok',e:"Le liquide remonte dans le bocal : on évite qu'il déborde."},
+ {t:"Tournevis entre le disque neuf et la plaquette",r:'ko',e:"Disque neuf rayé : c'est toi qui le paies.",c:85,fx:"SCRITCH !"},
+ {t:"Pince étau directement sur le piston",r:'ko',e:"Piston marqué, cache-poussière déchiré : fuite assurée.",c:160,fx:"CRAC !"}]},
+{tag:"Plaquettes",v:'calip',q:"Avant de monter les plaquettes neuves…",ctx:"Agrafes et chape nettoyées.",s:{w:0,up:1,cal:'hang',disc:'new'},o:[
+ {t:"Pâte spéciale freins sur les contacts métal / chape, garnitures propres",r:'ok',e:"Coulissement libre, pas de grincement, rien sur la garniture."},
+ {t:"Graisse sur la garniture pour éviter le bruit",r:'ko',e:"Plus aucun freinage sur cette roue.",c:95,fx:"DANGER !"},
+ {t:"Rien, je monte à sec avec les guides grippés",r:'meh',e:"Plaquettes qui collent : grincement et usure rapide."}]},
+{tag:"Remontage",v:'close',q:"Comment serres-tu les vis de l'étrier ?",ctx:"Étrier reposé sur la chape.",s:{w:0,up:1,cal:'on',disc:'new'},o:[
+ {t:"À la clé à choc, à fond",r:'ko',e:"Filetage arraché dans le porte-moyeu.",c:240,fx:"CRAC !"},
+ {t:"À la clé dynamométrique, au couple constructeur",r:'ok',e:"Couple respecté (et frein-filet si la doc le demande)."},
+ {t:"À la main, ça tiendra",r:'ko',e:"Les vis se desserrent en roulant : l'étrier peut bloquer la roue.",c:300,fx:"DANGER !"}]},
+{tag:"Roue",v:'crouch',q:"Comment serres-tu la roue ?",ctx:"Roue reposée, véhicule redescendu.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Clé à choc à fond, en cercle",r:'ko',e:"Goujons étirés et disque neuf voilé par le serrage inégal.",c:130,fx:"VOILÉ !"},
+ {t:"Au sol, en étoile, à la clé dynamométrique au couple",r:'ok',e:"Serrage régulier qui ne déforme pas le disque."},
+ {t:"À la main, le client resserrera",r:'ko',e:"La roue peut se desserrer en roulant.",c:500,fx:"DANGER !"}]},
+{tag:"Restitution",v:'standG',q:"Dernière chose avant l'essai routier ?",ctx:"Les pistons sont repoussés au fond des étriers.",s:{w:1,up:0,cal:'on',disc:'new'},o:[
+ {t:"Je pars directement faire l'essai",r:'ko',e:"Première pression : pédale au plancher. La porte du garage s'en souvient.",c:900,fx:"BOUM !"},
+ {t:"Je pompe la pédale jusqu'à ce qu'elle soit ferme et je vérifie le niveau",r:'ok',e:"Les pistons reviennent au contact. Ensuite essai et conseil de rodage au client."},
+ {t:"Je rends la voiture, le client fera l'essai",r:'ko',e:"Le client n'a pas de frein au premier appui. Très grave.",c:900,fx:"DANGER !"}]}
+];
+
+const VIDANGE=[
+{tag:"Préparation",v:'hood',q:"Dans quel état doit être le moteur pour la vidange ?",ctx:"La voiture arrive d'un essai routier de 30 minutes.",s:{up:0,hood:1},o:[
+ {t:"Tiède : l'huile est fluide et s'écoule bien",r:'ok',e:"Huile chaude = fluide, elle entraîne mieux les dépôts. Tiède évite les brûlures."},
+ {t:"Bouillant, tout de suite, et sans gants",r:'ko',e:"L'huile à plus de 100 °C brûle la peau. Gants et lunettes obligatoires.",c:0,fx:"AÏE !"},
+ {t:"Complètement froid depuis la veille",r:'meh',e:"Ça marche, mais l'huile froide s'écoule mal : il en reste plus dans le moteur."}]},
+{tag:"Pièces",v:'bench',bench:['10W-40','0W-30 B71 2312','5W-40'],q:"L'OR indique : huile 0W-30, norme PSA B71 2312. Quel bidon prends-tu ?",ctx:"Trois bidons sur l'établi.",s:{up:0,hood:1},o:[
+ {t:"0W-30 PSA B71 2312",r:'ok',e:"Viscosité ET norme conformes à la préconisation constructeur."},
+ {t:"10W-40, il est moins cher",r:'ko',e:"Huile non conforme : usure, filtre à particules encrassé, garantie perdue.",c:250,fx:"FAUX !"},
+ {t:"5W-40, c'est ce qui restait",r:'ko',e:"Ni la viscosité ni la norme ne correspondent à la préconisation du constructeur.",c:250,fx:"FAUX !"}]},
+{tag:"Levage",v:'below',q:"Véhicule levé. Avant de dévisser le bouchon de vidange…",ctx:"Tu es sous la voiture, le carter juste au-dessus de toi.",s:{up:2,rec:'away'},o:[
+ {t:"Je place le récupérateur sous le bouchon, gants et lunettes en place",r:'ok',e:"L'huile tombe directement dans le récupérateur, pas sur toi ni au sol."},
+ {t:"Je dévisse, j'irai chercher le bac après",r:'ko',e:"Huile partout au sol : risque de glissade et pollution.",c:80,fx:"SPLASH !"},
+ {t:"Je pose un carton par terre",r:'ko',e:"Le carton déborde vite et l'huile file dans les caniveaux.",c:80,fx:"SPLASH !"}]},
+{tag:"Bouchon",v:'below',q:"Avec quoi dévisses-tu le bouchon de vidange ?",ctx:"Bouchon à tête hexagonale.",s:{up:2,rec:'under'},o:[
+ {t:"Clé à œil ou douille 6 pans de la bonne taille",r:'ok',e:"La clé tient toute la tête : pas de risque de l'arrondir."},
+ {t:"Pince multiprise",r:'ko',e:"Tête du bouchon arrondie : impossible à déposer proprement.",c:60,fx:"CRAC !"},
+ {t:"Clé à molette mal serrée",r:'ko',e:"La clé glisse : tête arrondie et main contre le carter.",c:60,fx:"CRAC !"}]},
+{tag:"Écoulement",v:'below',q:"L'huile s'écoule. Pendant ce temps…",ctx:"Bouchon déposé.",s:{up:2,rec:'under',plug:'out'},o:[
+ {t:"Je contrôle le bouchon et je prévois un joint neuf",r:'ok',e:"Le joint de bouchon est écrasé au serrage : il se remplace à chaque vidange."},
+ {t:"Je remettrai l'ancien joint, il a l'air bon",r:'ko',e:"Joint écrasé = goutte à goutte sous la voiture du client.",c:40,fx:"PLIC !"},
+ {t:"Je mets de la pâte silicone à la place du joint",r:'ko',e:"La pâte se détache et peut boucher la crépine de la pompe à huile.",c:600,fx:"DANGER !"}]},
+{tag:"Bouchon",v:'below',q:"Comment resserres-tu le bouchon de vidange ?",ctx:"Joint neuf en place, carter en aluminium.",s:{up:2,rec:'under',plug:'in'},o:[
+ {t:"À la clé dynamométrique, au couple constructeur",r:'ok',e:"Le bon couple : étanche sans abîmer le filetage du carter."},
+ {t:"À fond avec une rallonge",r:'ko',e:"Filetage du carter alu arraché : carter à remplacer.",c:450,fx:"CRAC !"},
+ {t:"À la main, juste en contact",r:'ko',e:"Le bouchon se dévisse en roulant : moteur vidé, moteur serré.",c:3500,fx:"BOUM !"}]},
+{tag:"Filtre",v:'filter',q:"Comment déposes-tu le filtre à huile ?",ctx:"Filtre à cartouche vissée (exemple).",s:{up:2,rec:'under',filt:'old'},o:[
+ {t:"Clé à filtre, récupérateur dessous",r:'ok',e:"Dépose propre, l'huile du filtre tombe dans le récupérateur."},
+ {t:"Je le transperce avec un tournevis pour faire levier",r:'meh',e:"Ça finit par venir, mais tu en mets partout."},
+ {t:"À la main en forçant avec les gants pleins d'huile",r:'meh',e:"Ça glisse, tu perds du temps."}]},
+{tag:"Filtre",v:'filter',q:"Avant de visser le filtre neuf…",ctx:"Ancien filtre déposé.",s:{up:2,rec:'under',filt:'off'},o:[
+ {t:"Je vérifie que l'ancien joint n'est pas resté collé et j'huile le joint neuf",r:'ok',e:"Un seul joint, huilé : étanchéité parfaite et démontage facile la prochaine fois."},
+ {t:"Je visse directement le neuf",r:'ko',e:"L'ancien joint était resté collé : double joint, fuite massive au démarrage.",c:900,fx:"SPLASH !"},
+ {t:"Je graisse le joint à la graisse",r:'meh',e:"On huile le joint avec de l'huile moteur neuve, pas de graisse."}]},
+{tag:"Filtre",v:'filter',q:"Comment serres-tu le filtre neuf ?",ctx:"Joint huilé, vissé jusqu'au contact.",s:{up:2,rec:'under',filt:'new'},o:[
+ {t:"Selon l'indication du filtre (souvent 3/4 de tour à la main après contact)",r:'ok',e:"Le joint est comprimé juste ce qu'il faut."},
+ {t:"À la clé à filtre, à fond",r:'ko',e:"Joint écrasé qui fuit, filtre impossible à démonter à la prochaine vidange.",c:120,fx:"CRAC !"},
+ {t:"Juste en contact, sans serrer",r:'ko',e:"Fuite dès que la pression d'huile monte.",c:900,fx:"SPLASH !"}]},
+{tag:"Remplissage",v:'hood',q:"Combien d'huile mets-tu ?",ctx:"Véhicule redescendu, capot ouvert.",s:{up:0,hood:1},o:[
+ {t:"La quantité de la doc constructeur, puis contrôle à la jauge",r:'ok',e:"On verse la quantité préconisée et on ajuste entre mini et maxi."},
+ {t:"Jusqu'à ras du bouchon de remplissage",r:'ko',e:"Beaucoup trop d'huile : joints poussés, fumée, catalyseur abîmé.",c:700,fx:"FUMÉE !"},
+ {t:"5 litres, c'est toujours 5 litres",r:'ko',e:"Chaque moteur a sa capacité : trop ou pas assez, c'est la casse.",c:700,fx:"FUMÉE !"}]},
+{tag:"Contrôle",v:'hood',q:"Le plein est fait. Ensuite ?",ctx:"Bouchon de remplissage reposé.",s:{up:0,hood:1},o:[
+ {t:"Je démarre, je vérifie l'étanchéité, puis le niveau à la jauge quelques minutes après l'arrêt",r:'ok',e:"Le filtre s'est rempli : le niveau baisse un peu, on complète si besoin."},
+ {t:"Je rends la voiture sans démarrer",r:'ko',e:"Une fuite au filtre ou au bouchon passe inaperçue.",c:900,fx:"DANGER !"},
+ {t:"Je fais monter le moteur au rupteur pour faire circuler l'huile",r:'ko',e:"Moteur à sec quelques secondes, à fond : usure grave des coussinets.",c:1500,fx:"BOUM !"}]},
+{tag:"Environnement",v:'floor',q:"Que fais-tu de l'huile usagée ?",ctx:"Le récupérateur est plein.",s:{up:0,hood:1,rec:'full'},o:[
+ {t:"Je la vide dans la cuve de collecte, reprise par une filière agréée",r:'ok',e:"L'huile usagée est un déchet dangereux : collecte obligatoire."},
+ {t:"Dans l'évier de l'atelier",r:'ko',e:"Un litre d'huile pollue une énorme quantité d'eau. Amende pour le garage.",c:1500,fx:"POLLUTION !"},
+ {t:"Dans un bidon que je mets à la poubelle",r:'ko',e:"Déchet dangereux dans les ordures : interdit.",c:1500,fx:"POLLUTION !"}]}
+];
+
+const BATTERIE=[
+{tag:"Sécurité",v:'bat',q:"Avant de débrancher la batterie…",ctx:"Remplacement de la batterie 12 V. Capot ouvert.",s:{up:0,hood:1,bat:'in'},o:[
+ {t:"Contact coupé, clé hors du véhicule, procédure constructeur consultée",r:'ok',e:"Certains véhicules demandent un temps d'attente ou une sauvegarde des mémoires."},
+ {t:"Je débranche moteur tournant pour aller plus vite",r:'ko',e:"Pic de tension : calculateurs et alternateur en danger.",c:800,fx:"ZAP !"},
+ {t:"Je laisse le contact, c'est juste la batterie",r:'ko',e:"Étincelle à la borne et calculateurs perturbés.",c:300,fx:"ZAP !"}]},
+{tag:"EPI",v:'bat',q:"Comment t'équipes-tu ?",ctx:"Batterie au plomb : acide et forte intensité.",s:{up:0,hood:1,bat:'in'},o:[
+ {t:"Gants, lunettes, et j'enlève bague et montre",r:'ok',e:"Une bague qui touche + et masse chauffe au rouge en une seconde."},
+ {t:"Je garde ma bague, je ferai attention",r:'ko',e:"Court-circuit par la bague : brûlure grave au doigt.",c:0,fx:"ZAP !"},
+ {t:"Pas besoin de lunettes pour une batterie",r:'meh',e:"L'électrolyte est un acide : une projection dans l'œil est très grave."}]},
+{tag:"Débranchement",v:'bat',q:"Quelle borne débranches-tu en premier ?",ctx:"Clé plate en main.",s:{up:0,hood:1,bat:'in'},o:[
+ {t:"La borne négative (–) d'abord",r:'ok',e:"Si la clé touche la carrosserie, rien ne se passe : la masse est déjà coupée."},
+ {t:"La borne positive (+) d'abord",r:'ko',e:"La clé touche la carrosserie : court-circuit, étincelles, clé soudée.",c:200,fx:"ZAP !"},
+ {t:"Peu importe",r:'ko',e:"L'ordre compte : – en premier au débranchement.",c:200,fx:"ZAP !"}]},
+{tag:"Outillage",v:'bat',q:"Où poses-tu ta clé pendant que tu débranches le + ?",ctx:"Borne – déjà débranchée et écartée.",s:{up:0,hood:1,bat:'in'},o:[
+ {t:"Sur l'établi ou dans ma poche, jamais sur la batterie",r:'ok',e:"Un outil posé sur les deux bornes = court-circuit."},
+ {t:"Sur le dessus de la batterie",r:'ko',e:"La clé glisse entre les bornes : étincelles, risque d'explosion des gaz.",c:250,fx:"ZAP !"},
+ {t:"Sur l'aile, sans protection",r:'meh',e:"Pas de court-circuit, mais l'aile est rayée : utilise une housse d'aile."}]},
+{tag:"Dépose",v:'bat',q:"Comment sors-tu la batterie ?",ctx:"Bornes débranchées.",s:{up:0,hood:1,bat:'in'},o:[
+ {t:"Je dépose la bride de maintien et je la soulève droite par la poignée",r:'ok',e:"Batterie lourde : on la garde à plat et on plie les jambes."},
+ {t:"Je tire fort sans enlever la bride",r:'ko',e:"Bac de batterie fendu et support tordu.",c:150,fx:"CRAC !"},
+ {t:"Je la sors en la penchant",r:'ko',e:"Acide qui coule sur les gants et la carrosserie.",c:180,fx:"SPLASH !"}]},
+{tag:"Pièces",v:'bench',bench:['70Ah 640A','45Ah 400A','70Ah 760A AGM'],q:"Origine : 70 Ah, 760 A (EN), AGM, véhicule Start & Stop (exemple). Laquelle prends-tu ?",ctx:"Trois batteries sur l'établi.",s:{up:0,hood:1,bat:'out'},o:[
+ {t:"70 Ah, 760 A, AGM",r:'ok',e:"Même capacité, même courant de démarrage, même technologie, même polarité."},
+ {t:"70 Ah, 640 A, batterie classique",r:'ko',e:"Une batterie classique ne supporte pas le Start & Stop : morte en quelques mois.",c:180,fx:"FAUX !"},
+ {t:"45 Ah, 400 A, moins chère",r:'ko',e:"Trop faible : démarrages difficiles dès l'hiver.",c:120,fx:"FAUX !"}]},
+{tag:"Pose",v:'bat',q:"Batterie neuve posée sur son support. Ensuite ?",ctx:"Même sens de bornes que l'ancienne.",s:{up:0,hood:1,bat:'new'},o:[
+ {t:"Je remonte et serre la bride de maintien",r:'ok',e:"Une batterie mal fixée bouge, peut toucher le capot et faire un court-circuit."},
+ {t:"Pas besoin de bride, elle est lourde",r:'ko',e:"Au premier virage elle bouge, la borne + touche le capot.",c:400,fx:"ZAP !"},
+ {t:"Je la cale avec un chiffon",r:'ko',e:"Le chiffon s'imbibe et brûle près des bornes.",c:400,fx:"FLAMMES !"}]},
+{tag:"Branchement",v:'bat',q:"Quelle borne rebranches-tu en premier ?",ctx:"Batterie fixée.",s:{up:0,hood:1,bat:'new'},o:[
+ {t:"La positive (+) d'abord, la négative (–) en dernier",r:'ok',e:"L'inverse du débranchement : la masse se rebranche en dernier."},
+ {t:"La négative (–) d'abord",r:'ko',e:"En serrant le +, la clé touche la masse : court-circuit.",c:200,fx:"ZAP !"},
+ {t:"Peu importe",r:'ko',e:"Au branchement : + en premier, – en dernier.",c:200,fx:"ZAP !"}]},
+{tag:"Cosses",v:'bat',q:"Comment fixes-tu les cosses ?",ctx:"Cosses propres.",s:{up:0,hood:1,bat:'new'},o:[
+ {t:"Serrées correctement, puis protection des bornes (graisse ou spray)",r:'ok',e:"Bon contact électrique et pas d'oxydation."},
+ {t:"Je tape la cosse au marteau pour l'enfoncer",r:'ko',e:"Borne en plomb déformée ou fendue : batterie neuve abîmée.",c:180,fx:"CRAC !"},
+ {t:"Juste posées, sans serrer",r:'ko',e:"Mauvais contact : la voiture ne démarre pas et la cosse chauffe.",c:0,fx:"ZAP !"}]},
+{tag:"Remise en service",v:'bat',q:"La voiture démarre. C'est fini ?",ctx:"Véhicule Start & Stop.",s:{up:0,hood:1,bat:'new'},o:[
+ {t:"Non : initialisations (vitres, radio…) et déclaration de la batterie à l'outil de diag si demandé",r:'ok',e:"Sur beaucoup de Start & Stop, le calculateur doit connaître la batterie neuve."},
+ {t:"Oui, je rends la voiture",r:'meh',e:"Vitres en mode manuel et Start & Stop qui ne marche plus : le client revient."},
+ {t:"Je fais un effacement de tous les calculateurs",r:'meh',e:"Inutile : on suit la procédure constructeur."}]},
+{tag:"Environnement",v:'floor',q:"Que fais-tu de l'ancienne batterie ?",ctx:"Elle est au sol, à côté de toi.",s:{up:0,hood:1,bat:'new'},o:[
+ {t:"Bac de collecte des batteries usagées (filière de recyclage)",r:'ok',e:"Plomb et acide se recyclent : déchet dangereux à collecter."},
+ {t:"Dans la benne à ferraille",r:'ko',e:"Interdit : acide et plomb dans la nature.",c:1500,fx:"POLLUTION !"},
+ {t:"Je la rends au client",r:'meh',e:"Le garage doit proposer la reprise et la collecte."}]}
+];
+
+/* illustrations disponibles (numéros d'étape) */
+const IMGS={freins:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],vidange:[],batterie:[]};
+const SCEN=[
+ {id:'freins',name:'Disques et plaquettes AV',desc:'Levage, étrier, disque grippé, piston, couples de serrage.',steps:FREINS},
+ {id:'vidange',name:'Vidange et filtre à huile',desc:'Récupérateur, bouchon, joint, filtre, quantité, déchets.',steps:VIDANGE},
+ {id:'batterie',name:'Remplacement batterie 12 V',desc:'Sécurité, ordre des bornes, choix de la batterie, initialisations.',steps:BATTERIE}
+];
+
+/* Points de vue « yeux du mécano » : p position de la tête, t point regardé */
+const VIEWS={
+ crouch:{p:[0.3,0.78,-0.2],t:[0,0.32,-1.12]},
+ under:{p:[0.95,0.55,0.25],t:[0,0.18,-1.7]},
+ stand:{p:[0.15,1.65,-0.05],t:[0,1.2,-1.12]},
+ close:{p:[0.14,1.5,-0.38],t:[0.03,1.25,-1.12]},
+ calip:{p:[0.45,1.5,-0.35],t:[0.22,1.22,-1.05]},
+ bench:{p:[1.55,1.55,0.25],t:[2.45,0.95,-0.1]},
+ standG:{p:[0.35,1.65,0.45],t:[0,0.5,-1.12]},
+ hood:{p:[1.3,1.72,-0.5],t:[1.1,1.05,-1.85]},
+ below:{p:[0.6,1.5,-1.35],t:[1.1,1.85,-1.95]},
+ filter:{p:[0.5,1.5,-1.0],t:[0.85,1.85,-1.5]},
+ bat:{p:[1.15,1.62,-0.7],t:[1.35,1.1,-1.45]},
+ floor:{p:[0.4,1.6,0.3],t:[1.0,0.25,-0.5]},
+ menu:{p:[0,1.9,1.05],t:[0.2,0.6,-1.95]}
+};
+
+const $=id=>document.getElementById(id);
+const view=$('view');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){$('load').textContent="Ce téléphone ne peut pas afficher la 3D (WebGL indisponible).";}
+
+/* ---------- Scène 3D ---------- */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x24272b);
+scene.fog=new THREE.Fog(0x24272b,7,16);
+const camera=new THREE.PerspectiveCamera(68,1,0.03,40);
+scene.add(camera);
+/* rendu « bande dessinée » : ombrage en 3 tons + contours noirs */
+const grad=new THREE.DataTexture(new Uint8Array([90,90,90,255,175,175,175,255,255,255,255,255]),3,1);grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
+const M=(c,o={})=>new THREE.MeshToonMaterial({color:c,gradientMap:grad,...o.x});
+const OUT=new THREE.MeshBasicMaterial({color:0x0b0612,side:THREE.BackSide});
+const ol=(m,k=1.045)=>{const o=new THREE.Mesh(m.geometry,OUT);o.scale.setScalar(k);o.userData.ol=1;m.add(o);return m};
+function canvasTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const box=(w,h,d,mat)=>new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+const cyl=(r,h,mat,seg=40)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,seg),mat);m.rotation.x=Math.PI/2;return m};
+
+scene.add(new THREE.HemisphereLight(0xf2f4f6,0x3a3a3a,1.5));
+const sun=new THREE.DirectionalLight(0xfff4e6,1.8);sun.position.set(-1.5,3.5,-4);scene.add(sun);
+const fill=new THREE.DirectionalLight(0xffffff,1.1);fill.position.set(2,4,3);scene.add(fill);
+const lamp=new THREE.PointLight(0xfff1d6,5,4);lamp.position.set(0.4,2.2,-0.3);scene.add(lamp);
+const neonP=new THREE.PointLight(0xffffff,0,6);neonP.position.set(-2.2,2.6,-3.6);scene.add(neonP);
+const neonC=new THREE.PointLight(0xffffff,0,6);neonC.position.set(2.8,2.6,-2.5);scene.add(neonC);
+const baladeuse=new THREE.PointLight(0xffffff,0,2.5);baladeuse.position.set(0.8,1.45,-1.4);scene.add(baladeuse);
+
+/* atelier */
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(20,20),M(0x55585c));floor.rotation.x=-Math.PI/2;scene.add(floor);
+const stripe=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.08),new THREE.MeshBasicMaterial({color:0xd8b23a}));stripe.rotation.x=-Math.PI/2;stripe.position.set(0,0.002,-0.2);scene.add(stripe);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(20,6),M(0x6b6f74));wall.position.set(0,3,-4.2);scene.add(wall);
+const wallR=wall.clone();wallR.rotation.y=-Math.PI/2;wallR.position.set(3.4,3,0);scene.add(wallR);
+const wallL=wall.clone();wallL.rotation.y=Math.PI/2;wallL.position.set(-3.4,3,0);scene.add(wallL);
+/* grande baie vitrée : coucher de soleil sur la ville, comme dans le film */
+const sky=canvasTex(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#b9c6d2');gr.addColorStop(1,'#e4e8ec');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.fillStyle='#8e979f';let x=0;while(x<w){const bw=20+Math.random()*50,bh=20+Math.random()*60;g.fillRect(x,h-bh,bw,bh);x+=bw+2}
+  g.strokeStyle='#2b2f33';g.lineWidth=8;for(let k=0;k<=4;k++){g.beginPath();g.moveTo(k*w/4,0);g.lineTo(k*w/4,h);g.stroke()}g.beginPath();g.moveTo(0,h*.45);g.lineTo(w,h*.45);g.stroke()});
+const win=new THREE.Mesh(new THREE.PlaneGeometry(7.5,1.9),new THREE.MeshBasicMaterial({map:sky}));win.position.set(0,2.45,-4.18);scene.add(win);
+/* enseigne néon */
+const sign=canvasTex(1024,256,(g,w,h)=>{g.fillStyle='#1d2024';g.fillRect(0,0,w,h);g.font='bold 120px Impact, Arial Black, sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#f0892b';g.fillText('ATELIER MÉCA',w/2,h/2)});
+const signM=new THREE.Mesh(new THREE.PlaneGeometry(2.4,0.6),new THREE.MeshBasicMaterial({map:sign}));signM.position.set(-2.0,3.75,-4.15);scene.add(signM);
+[].forEach(([c,z,side])=>{const t=box(side?0.04:7.5,0.04,side?7.5:0.04,new THREE.MeshBasicMaterial({color:c}));if(side){t.position.set(3.37,3.3,-0.5)}else t.position.set(0,3.5,z+0.02);scene.add(t)});
+const postMat=M(0x8d9198,{m:.5});
+[-1.95,1.95].forEach(x=>{const p=box(0.22,2.8,0.22,postMat);p.position.set(x,1.4,-1.8);scene.add(p);const b=box(0.5,0.04,0.5,M(0x333333));b.position.set(x,0.02,-1.8);scene.add(b)});
+
+/* établi + cartons */
+const bench=new THREE.Group();bench.position.set(2.45,0,-0.1);bench.rotation.y=-1.35;scene.add(bench);
+const top=box(1.4,0.06,0.6,M(0x7a5a3a,{r:.8}));top.position.y=0.9;bench.add(top);
+[[-.65,-.25],[.65,-.25],[-.65,.25],[.65,.25]].forEach(([x,z])=>{const l=box(0.05,0.9,0.05,M(0x444444));l.position.set(x,0.45,z);bench.add(l)});
+function labelTex(txt,kind){const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');g.fillStyle='#c79a63';g.fillRect(0,0,256,128);g.fillStyle='#222';g.font='bold 30px Arial';g.textAlign='center';g.fillText(txt,128,58);g.font='22px Arial';g.fillText(kind,128,100);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const crates=[0,1,2].map(k=>{const side=M(0xb88a55,{r:.9});const m=box(0.34,0.14,0.34,[side,side,new THREE.MeshStandardMaterial(),side,side,side]);m.position.set(-0.45+k*0.45,1.0,0);bench.add(m);return m});
+function setBench(labels,kind){crates.forEach((m,k)=>{m.material[2].map?.dispose();m.material[2].map=labelTex(labels[k],kind);m.material[2].needsUpdate=true})}
+setBench(['Ø266×12','Ø283×26 V','Ø266×22 V'],'DISQUE');
+
+/* voiture (côté avant droit) */
+const car=new THREE.Group();scene.add(car);
+const bodyMat=M(0x7e8896);
+const body=box(3.4,0.72,1.6,bodyMat);body.position.set(0,0.64,-1.95);car.add(body);
+const cabin=box(2.0,0.55,1.4,M(0x2a3a5a));cabin.position.set(-0.65,1.27,-1.95);car.add(cabin);
+const arch=new THREE.Mesh(new THREE.CircleGeometry(0.39,40),M(0x101010,{r:1}));arch.position.set(0,0.32,-1.147);car.add(arch);
+const armMat=M(0xd9261c,{m:.4});
+[-1.1,1.1].forEach(x=>{const a=box(0.12,0.07,1.3,armMat);a.position.set(x,0.2,-1.95);car.add(a);const pad=box(0.12,0.04,0.12,M(0x111111));pad.position.set(x,0.255,-1.6);car.add(pad)});
+
+/* ensemble roue / frein, l'axe de roue pointe vers le mécano (+z) */
+const asm=new THREE.Group();asm.position.set(0,0.32,-1.12);car.add(asm);
+const rust=M(0x7a4e33,{r:1});
+const hub=cyl(0.078,0.05,rust);asm.add(hub);
+for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,s=cyl(0.007,0.06,M(0xcccccc,{m:.9}),10);s.position.set(0.05*Math.cos(a),0.05*Math.sin(a),0.04);asm.add(s)}
+const discG=new THREE.Group();asm.add(discG);
+const discMat=M(0x7d5a43,{r:.5,m:.6});
+const disc=cyl(0.14,0.024,discMat,64);disc.position.z=0.03;discG.add(disc);
+const hat=cyl(0.078,0.045,M(0x8a8f96,{m:.7}),48);hat.position.z=0.05;discG.add(hat);
+const grooves=new THREE.Group();[0.1,0.115,0.128].forEach(r=>{const t=new THREE.Mesh(new THREE.TorusGeometry(r,0.0018,6,64),M(0x4d3324));t.position.z=0.043;grooves.add(t)});discG.add(grooves);
+const lip=new THREE.Mesh(new THREE.TorusGeometry(0.139,0.004,8,64),M(0x9a6440));lip.position.z=0.043;grooves.add(lip);
+const oil=new THREE.Mesh(new THREE.CircleGeometry(0.135,48),new THREE.MeshBasicMaterial({color:0xf3e38a,transparent:true,opacity:.28}));oil.position.z=0.043;discG.add(oil);
+
+const calG=new THREE.Group();asm.add(calG);
+const calBody=box(0.16,0.075,0.09,M(0xc0392b,{r:.4,m:.3}));calG.add(calBody);
+const calBolt=cyl(0.012,0.02,M(0xdddddd,{m:.9}),12);calBolt.position.set(0.05,0.01,0.05);calG.add(calBolt);
+const bracket=box(0.17,0.03,0.05,M(0x2a2a2a));bracket.position.set(0.08*1,0.1,0.0);asm.add(bracket);bracket.rotation.z=-0.7;bracket.position.set(0.082,0.072,0.0);
+const hook=cyl(0.004,0.3,M(0xd0d0d0,{m:.9}),8);hook.rotation.x=0;hook.position.set(0.32,0.17,0.12);asm.add(hook);
+const hose=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.02,0.3,-0.05),new THREE.Vector3(0.15,0.2,0.05),new THREE.Vector3(0.3,0.03,0.12)]),20,0.008,8),M(0x111111,{r:.8}));asm.add(hose);
+
+const wheel=new THREE.Group();wheel.position.z=0.1;asm.add(wheel);
+const tire=new THREE.Mesh(new THREE.TorusGeometry(0.262,0.072,20,64),M(0x1b1b1d,{r:.95}));wheel.add(tire);
+const rim=cyl(0.2,0.12,M(0xaab1b8,{m:.85,r:.3}),48);wheel.add(rim);
+for(let k=0;k<5;k++){const sp=box(0.035,0.17,0.02,M(0x8d949b,{m:.8,r:.3}));const a=k*Math.PI*2/5;sp.position.set(Math.sin(a)*0.1,Math.cos(a)*0.1,0.065);sp.rotation.z=-a;wheel.add(sp)}
+const capW=cyl(0.04,0.03,M(0x55595f,{m:.6}),24);capW.position.z=0.07;wheel.add(capW);
+for(let k=0;k<4;k++){const a=k*Math.PI/2+.4,n=cyl(0.011,0.025,M(0xe0e0e0,{m:.95}),6);n.position.set(0.05*Math.cos(a),0.05*Math.sin(a),0.075);wheel.add(n)}
+
+/* compartiment moteur, capot, carter, filtre, récupérateur, batterie */
+const bay=new THREE.Group();car.add(bay);
+const eng=box(0.75,0.12,0.95,M(0x3a3d42,{m:.4}));eng.position.set(1.0,1.06,-1.95);bay.add(eng);
+const oilCap=cyl(0.03,0.04,M(0xf2c21b),24);oilCap.rotation.x=0;oilCap.position.set(0.85,1.14,-1.8);bay.add(oilCap);
+const dip=new THREE.Mesh(new THREE.TorusGeometry(0.022,0.007,8,20),M(0xff7a1a));dip.position.set(1.2,1.15,-1.62);bay.add(dip);
+const cool=box(0.14,0.12,0.12,M(0xe8e8e0,{r:.3,x:{transparent:true,opacity:.85}}));cool.position.set(1.45,1.08,-2.35);bay.add(cool);
+function makeBat(){const g=new THREE.Group();
+  const bb=box(0.26,0.19,0.17,M(0x1a1a1a,{r:.7}));bb.position.y=0.095;g.add(bb);
+  const p=cyl(0.016,0.03,M(0xd9261c),16);p.rotation.x=0;p.position.set(0.09,0.2,0);g.add(p);
+  const n=cyl(0.016,0.03,M(0x111111),16);n.rotation.x=0;n.position.set(-0.09,0.2,0);g.add(n);
+  const l=box(0.2,0.005,0.1,M(0x2d5fa8));l.position.y=0.192;g.add(l);g.userData.lbl=l;return g}
+const batG=makeBat();car.add(batG);const batLbl=batG.userData.lbl;
+const oldBat=makeBat();oldBat.position.set(0.9,0,-0.45);oldBat.rotation.y=0.4;scene.add(oldBat);
+const hoodPiv=new THREE.Group();hoodPiv.position.set(0.45,1.0,-1.95);car.add(hoodPiv);
+const lid=box(1.25,0.03,1.6,bodyMat);lid.position.set(0.625,0.015,0);hoodPiv.add(lid);
+const pan=box(0.5,0.12,0.42,M(0x6a6e75,{m:.6}));pan.position.set(1.1,0.2,-1.95);car.add(pan);
+const plug=cyl(0.018,0.03,M(0xcfd3d6,{m:.9}),6);plug.rotation.x=0;plug.position.set(1.1,0.13,-1.95);car.add(plug);
+const filt=cyl(0.045,0.11,M(0x2d5fa8,{r:.4,m:.3}),24);filt.rotation.x=0;filt.position.set(0.85,0.2,-1.55);car.add(filt);
+const stream=cyl(0.007,1,M(0x5a3a10,{r:.2,x:{transparent:true,opacity:.9}}),10);stream.rotation.x=0;car.add(stream);
+const puddle=new THREE.Mesh(new THREE.CircleGeometry(0.35,32),M(0x2a1a08,{r:.05,m:.3}));puddle.rotation.x=-Math.PI/2;puddle.position.set(1.1,0.004,-1.95);scene.add(puddle);
+const rec=new THREE.Group();scene.add(rec);
+const recM=M(0xf2c21b,{r:.5});
+const recCol=cyl(0.05,1.3,M(0x444444,{m:.5}),16);recCol.rotation.x=0;recCol.position.y=0.65;rec.add(recCol);
+const recTank=cyl(0.2,0.35,recM,24);recTank.rotation.x=0;recTank.position.y=0.25;rec.add(recTank);
+const funnel=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.06,0.18,32,1,true),M(0xf2c21b,{x:{side:THREE.DoubleSide}}));funnel.position.y=1.42;rec.add(funnel);
+
+/* mains gantées attachées à la caméra */
+const hands=new THREE.Group();camera.add(hands);
+function glove(side){const g=new THREE.Group();const gm=M(0x262626,{r:.9});const palm=box(0.075,0.025,0.09,gm);g.add(palm);
+  for(let f=0;f<4;f++){const fi=box(0.015,0.018,0.06,gm);fi.position.set(-0.027+f*0.018,0,-0.07);fi.rotation.x=-0.25;g.add(fi)}
+  const th=box(0.016,0.018,0.05,gm);th.position.set(0.045*side,0,-0.025);th.rotation.y=0.6*side;g.add(th);
+  const cuff=box(0.08,0.03,0.06,M(0x2d5fa8,{r:.8}));cuff.position.z=0.07;g.add(cuff);
+  g.position.set(0.19*side,-0.2,-0.34);g.scale.setScalar(.85);g.rotation.set(0.35,-0.25*side,0.1*side);return g}
+const hL=glove(-1),hR=glove(1);hands.add(hL,hR);
+
+/* étincelles / gouttes */
+const sparks=[];const spGeo=new THREE.SphereGeometry(0.006,6,6);
+for(let k=0;k<70;k++){const m=new THREE.Mesh(spGeo,new THREE.MeshBasicMaterial({color:0xffa030}));m.visible=false;scene.add(m);sparks.push({m,v:new THREE.Vector3(),life:0})}
+function burst(color,n=60,spread=1){const c=camTT.clone();
+  sparks.slice(0,n).forEach(s=>{s.m.material.color.set(color);s.m.position.copy(c).add(new THREE.Vector3((Math.random()-.5)*.1,(Math.random()-.2)*.1,0));s.v.set((Math.random()-.5)*2*spread,Math.random()*1.8*spread,Math.random()*1.4);s.life=0.9+Math.random()*.5;s.m.visible=true})}
+
+/* contours BD sur les pièces principales */
+[body,cabin,tire,rim,disc,hat,calBody,hub,pan,filt,lid,eng,recTank,top,...crates].forEach(m=>ol(m,m===tire?1.03:1.04));
+[batG,oldBat].forEach(g=>ol(g.children[0],1.05));
+scene.traverse(o=>{if(o.isMesh&&o.material===OUT)return});
+/* état de la scène */
+let carY=0,carYT=0,shake=0,yaw=0,pitch=0,hoodTarget=0,menuMode=true;
+const camP=new THREE.Vector3(...VIEWS.crouch.p),camT=new THREE.Vector3(...VIEWS.crouch.t),camPT=camP.clone(),camTT=camT.clone();
+const HEIGHTS={0:0,1:0.93,2:1.65};
+function setState(s0,v){
+  const s={w:1,up:0,cal:'on',disc:'old',hood:0,plug:'in',rec:'away',filt:'old',bat:'in',...s0};
+  carYT=HEIGHTS[s.up]??0;
+  wheel.visible=!!s.w;
+  discG.visible=s.disc!=='none';hub.material=s.disc==='none'?rust:M(0x555a60,{m:.6});
+  discMat.color.set(s.disc==='old'?0x7d5a43:0xc4cad0);discMat.roughness=s.disc==='old'?.85:.25;
+  grooves.visible=s.disc==='old';oil.visible=s.disc==='oily';
+  const hang=s.cal==='hang';
+  if(hang){calG.position.set(0.32,-0.01,0.12);calG.rotation.set(0,0,0)}else{calG.position.set(0.085,0.1,0.045);calG.rotation.set(0,0,-0.7)}
+  hook.visible=hang;
+  hoodTarget=s.hood?1.15:0;bay.visible=!!s.hood;
+  plug.visible=s.plug==='in';filt.visible=s.filt!=='off';filt.material.color.set(s.filt==='new'?0x2d5fa8:0x4a3a2a);
+  if(s.rec==='under')rec.position.set(1.1,0,-1.95);else if(s.rec==='full')rec.position.set(1.0,0,-0.5);else rec.position.set(-1.2,0,0.9);
+  const out=s.plug==='out';stream.visible=out;puddle.visible=out&&s.rec!=='under';
+  const bottom=s.rec==='under'?1.5:0;const len=Math.max(0.05,(0.12+carYT)-bottom);stream.scale.y=len;stream.position.set(1.1,0.12-len/2,-1.95);
+  batG.position.set(1.35,1.0,-1.45);batG.visible=s.bat!=='out';oldBat.visible=s.bat!=='in';
+  batLbl.material.color.set(s.bat==='new'?0x1f8a4c:0x2d5fa8);
+  baladeuse.intensity=(v==='below'||v==='filter')?2.2:0;
+  const V=VIEWS[v]||VIEWS.stand;
+  camPT.set(...V.p);camTT.set(...V.t);yaw=0;pitch=0;
+}
+
+/* toucher pour regarder autour */
+let drag=null;
+view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};view.setPointerCapture(e.pointerId);$('hint').style.display='none'});
+view.addEventListener('pointermove',e=>{if(!drag)return;yaw=Math.max(-1,Math.min(1,drag.yaw+(e.clientX-drag.x)*0.005));pitch=Math.max(-0.6,Math.min(0.6,drag.pitch+(e.clientY-drag.y)*0.004))});
+const endDrag=()=>drag=null;view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);
+
+function resize(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);
+
+const clock=new THREE.Clock();
+function loop(){
+  const dt=Math.min(clock.getDelta(),0.05),t=clock.elapsedTime;
+  carY+=(carYT-carY)*Math.min(1,dt*2.2);car.position.y=carY;
+  armMat.color.set(carYT?0xd9261c:0x9a2a22);
+  camP.lerp(camPT,Math.min(1,dt*2.5));camT.lerp(camTT,Math.min(1,dt*2.5));
+  hoodPiv.rotation.z+=(hoodTarget-hoodPiv.rotation.z)*Math.min(1,dt*3);
+  if(menuMode){const a=Math.sin(t*0.12)*1.0;camPT.set(Math.sin(a)*3,1.9,Math.cos(a)*3-1.95)}
+  camera.position.copy(camP);
+  camera.position.y+=Math.sin(t*1.6)*0.004;
+  camera.lookAt(camT);camera.rotateY(-yaw);camera.rotateX(-pitch);
+  if(shake>0){shake-=dt;const a=shake*0.06;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;camera.rotateZ((Math.random()-.5)*a)}
+  hands.position.y=Math.sin(t*1.6)*0.004;
+  sparks.forEach(s=>{if(s.life<=0)return;s.life-=dt;s.v.y-=4*dt;s.m.position.addScaledVector(s.v,dt);if(s.m.position.y<0.01){s.m.position.y=0.01;s.v.y*=-0.3}if(s.life<=0)s.m.visible=false});
+  renderer.render(scene,camera);requestAnimationFrame(loop);
+}
+if(renderer){renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;view.prepend(renderer.domElement);$('load').remove();ro.observe(view);resize();loop()}
+
+/* ---------- Jeu ---------- */
+let sc=null,STEPS=[],i=0,pts=0,cost=0,lives=3,maxLives=3,firstTry=0,tried=false,audio,level='apprenti';
+const store={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const panel=$('panel');
+function hud(){
+  $('hStep').textContent=sc?`${Math.min(i+1,STEPS.length)}/${STEPS.length}`:'–';
+  $('hPts').textContent=pts;$('hCost').textContent=cost.toLocaleString('fr-FR')+' €';
+  $('hLives').textContent='♥'.repeat(Math.max(0,lives))+'♡'.repeat(Math.max(0,maxLives-lives));
+  const bar=$('bar');if(bar)bar.style.width=(sc?i/STEPS.length*100:0)+'%';
+}
+function menu(){
+  menuMode=true;sc=null;{const sh=$('shot');sh.onerror=()=>sh.hidden=true;sh.src='./accueil.jpg';sh.hidden=false;sh.classList.add('orbit')}pts=0;cost=0;lives=maxLives=level==='pro'?1:3;
+  setState({w:1,up:0},'menu');$('title').textContent='Atelier méca';
+  panel.innerHTML=`<div class="tag">Filière mécanique auto</div><h2>Choisis ta mission</h2>
+   <p class="ctx">Tu vois l'atelier à travers les yeux du mécano. À chaque étape, choisis le bon geste. Une erreur grave casse quelque chose et coûte de l'argent au garage.</p>
+   <div class="lvl" role="group" aria-label="Niveau">
+     <button class="lv${level==='apprenti'?' on':''}" data-l="apprenti">Apprenti · 3 jokers</button>
+     <button class="lv${level==='pro'?' on':''}" data-l="pro">Pro · 1 joker, servante et ordinateur</button>
+   </div>
+   <div class="who"><label>Prénom ou pseudo<input id="pName" maxlength="20" autocomplete="off" value="${esc(player.name||'')}"></label>
+     <label>Classe<select id="pClass">${CLASSES.map(c=>`<option${c===player.cls?' selected':''}>${c}</option>`).join('')}</select></label></div>
+   <button class="pb" id="bRank">Classement des joueurs</button>
+   <div class="cards">${SCEN.map((s,n)=>{const b=store.get('atelier-best-'+s.id+'-'+level);return `<button class="card" data-s="${s.id}"><i>Mission n°${n+1}</i><b>${s.name}</b><span>${s.desc}</span><em>${s.steps.length} étapes${b?` · meilleur score : ${b.note}/20`:''}</em></button>`}).join('')}</div>
+   <p class="note">Le meilleur score est enregistré sur ce téléphone, par niveau.</p>`;
+  hud();
+}
+function start(id){
+  sc=SCEN.find(s=>s.id===id);STEPS=sc.steps.map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
+  i=0;pts=0;cost=0;firstTry=0;lives=maxLives=level==='pro'?1:3;menuMode=false;inHand=null;docTab=0;
+  $('title').textContent=sc.name;
+  panel.innerHTML=`<div class="bar"><i id="bar"></i></div><div class="tag" id="tag"></div><h2 id="q"></h2><p class="ctx" id="ctx"></p>
+   ${level==='pro'?`<div class="probar"><button class="pb" id="bServ">Servante d'outils</button><button class="pb" id="bOrdi">Ordinateur atelier</button></div><p class="chip" id="inhand">Aucun outil en main</p>`:''}
+   <div class="opts" id="opts"></div><div class="fb" id="fb"></div><button class="next" id="next">Étape suivante →</button>
+   <button class="back" id="back">← Menu des missions</button>
+   <p class="note">Coûts de casse fictifs, pour le jeu. Couples de serrage, quantités et références : toujours dans la documentation constructeur. Véhicule : Peugeot 208 de l'atelier.</p>`;
+  show();
+}
+function show(){
+  const st=STEPS[i];tried=false;setState(st.s,st.v);
+  if(!st.img&&IMGS[sc.id]&&IMGS[sc.id].includes(i+1))st.img=`./${sc.id}-${String(i+1).padStart(2,'0')}.jpg`;
+  const shot=$('shot');shot.classList.remove('orbit');shot.onerror=()=>shot.hidden=true;if(st.img){shot.src=st.img;shot.hidden=false;shot.style.animation='none';void shot.offsetWidth;shot.style.animation=''}else shot.hidden=true;
+  if(st.v==='bench')setBench(st.bench||['Ø266×12','Ø283×26 V','Ø266×22 V'],sc.id==='freins'?'DISQUE':sc.id==='vidange'?'HUILE':'BATTERIE');
+  P=level==='pro'?(PRO[sc.id]||{})[i+1]||{}:{};
+  if(P.val&&!P.vo)P.vo=[...P.val.o].sort(()=>Math.random()-.5);
+  $('tag').textContent=`Étape ${i+1} — ${st.tag}`;$('q').textContent=P.pq||st.q;$('ctx').textContent=P.pctx||st.ctx;
+  phase=P.tool&&inHand!==P.tool?'tool':'choice';toolChip();
+  renderOpts();
+  $('fb').className='fb';$('next').className='next';hud();
+  if(window.scrollY>0)panel.scrollIntoView({block:'start'});
+}
+/* ===== MODE PRO : servante d'outils + ordinateur atelier ===== */
+const TOOLS=[
+ ['Tiroir 1 — Clés',[['croix','Clé démonte-roue en croix'],['choc','Clé à choc pneumatique'],['dynamo','Clé dynamométrique'],['cliquet','Cliquet + douilles'],['oeil','Clé à œil / douille 6 pans'],['plate10','Clé plate de 10'],['molette','Clé à molette'],['filtre','Clé à filtre à huile']]],
+ ['Tiroir 2 — Mesure et outils spécifiques',[['palmer','Palmer à disque'],['reglet','Réglet'],['repousse','Repousse-piston'],['multimetre','Multimètre'],['crochet',"Crochet d'étrier"]]],
+ ['Tiroir 3 — Frappe et produits',[['maillet','Maillet'],['marteau','Marteau'],['tournevis','Tournevis plat'],['pince','Pince multiprise'],['brosse','Brosse métallique'],['nettoyant','Nettoyant frein'],['degrippant','Dégrippant'],['pate','Pâte spéciale freins'],['graisse','Graisse']]],
+ ['Tiroir 4 — Protection',[['epi','Gants + lunettes'],['housse',"Housse d'aile"]]]
+];
+const TOOLNAME=Object.fromEntries(TOOLS.flatMap(d=>d[1]));
+/* Par mission et par numéro d'étape : outil à prendre, question remplacée, valeur à trouver dans l'ordinateur */
+const PRO={
+ freins:{
+  1:{tool:'croix'},
+  3:{tool:'palmer',val:{q:"Tu mesures 19,6 mm sur la piste. Cherche la cote mini dans l'ordinateur : que décides-tu ?",o:[
+    {t:"Je remplace le disque",r:'ok',e:"19,6 mm est sous l'épaisseur mini de la doc (20 mm) : remplacement obligatoire."},
+    {t:"Je le garde, il reste de l'épaisseur",r:'ko',c:0,fx:'DANGER !',e:"Sous la cote mini, le disque chauffe trop et peut se fissurer."}]}},
+  4:{tool:'cliquet'},
+  6:{tool:'maillet'},
+  7:{tool:'brosse'},
+  8:{pq:"Quel disque prends-tu ? Cherche la référence dans l'ordinateur.",pctx:"Trois cartons sur l'établi."},
+  10:{tool:'nettoyant'},
+  11:{tool:'repousse'},
+  12:{tool:'pate'},
+  13:{tool:'dynamo',val:{q:"Quel couple règles-tu sur la clé pour les vis de guidage ? (voir l'ordinateur)",o:[
+    {t:"30 N·m",r:'ok',e:"Valeur de la doc pour les vis de guidage."},
+    {t:"105 N·m",r:'ko',c:240,fx:'CRAC !',e:"C'est le couple du support d'étrier (chape) : la vis de guidage casse ou arrache son filetage."},
+    {t:"8 N·m",r:'ko',c:300,fx:'DANGER !',e:"Beaucoup trop faible : la vis se desserre en roulant."}]}},
+  14:{tool:'dynamo',val:{q:"Quel couple règles-tu pour les écrous de roue ? (voir l'ordinateur)",o:[
+    {t:"100 N·m",r:'ok',e:"Valeur de la doc pour les roues."},
+    {t:"250 N·m",r:'ko',c:130,fx:'CRAC !',e:"Goujons étirés, ils peuvent casser."},
+    {t:"40 N·m",r:'ko',c:500,fx:'DANGER !',e:"La roue peut se desserrer en roulant."}]}}
+ },
+ vidange:{
+  2:{pq:"Quelle huile prends-tu ? Cherche la préconisation dans l'ordinateur.",pctx:"Trois bidons sur l'établi."},
+  4:{tool:'oeil'},
+  6:{tool:'dynamo'},
+  7:{tool:'filtre'},
+  10:{val:{q:"Quelle quantité verses-tu, filtre compris ? (voir l'ordinateur)",o:[
+    {t:"3,5 litres",r:'ok',e:"Capacité de la doc, puis ajustage à la jauge."},
+    {t:"5,0 litres",r:'ko',c:700,fx:'FUMÉE !',e:"Beaucoup trop d'huile pour ce petit 3 cylindres."},
+    {t:"2,0 litres",r:'ko',c:1500,fx:'BOUM !',e:"Pas assez d'huile : lubrification insuffisante."}]}}
+ },
+ batterie:{
+  2:{tool:'epi'},
+  3:{tool:'plate10'},
+  6:{pq:"Quelle batterie prends-tu ? Cherche la batterie d'origine dans l'ordinateur.",pctx:"Trois batteries sur l'établi."},
+  9:{tool:'plate10'}
+ }
+};
+/* Ordinateur atelier : valeurs d'EXEMPLE pour le jeu */
+/* Ordinateur atelier : Peugeot 208 FJ-254-ZL de l'atelier.
+   Statut de chaque valeur : A = fichiers de l'atelier ; W = trouvée sur internet (catalogues pièces, guides), à confirmer sur ServiceBox ; S = à relever sur ServiceBox */
+const VEH="Peugeot 208 FJ-254-ZL · 1.2 PureTech 110 EB2ADT (HNP) · BVA6 Stop & Start · VIN VF3CCHNPNKT077925";
+const DOC={
+ freins:{tabs:[
+  ['Freins avant',[['Type de disque','Ventilé','W'],['Dimensions disque neuf','Ø 266 × 22 mm','W'],['Épaisseur mini du disque','20 mm','W'],['Épaisseur mini garniture plaquette','à relever','S'],['Liquide de frein','DOT 4','W']]],
+  ['Couples de serrage',[['Vis de guidage étrier','30 N·m','W'],["Vis de support d'étrier (chape)",'105 N·m','W'],['Vis de roue','100 N·m','W'],['Vis de maintien du disque','10 N·m','W']]]]},
+ vidange:{tabs:[
+  ['Lubrification',[['Huile préconisée','0W-30 — norme PSA B71 2312','W'],['Capacité avec filtre','3,5 L','W'],['Contenance du filtre','0,5 L','W']]],
+  ['Couples de serrage',[['Bouchon de vidange','à relever','S'],['Filtre à huile','à relever (indication du filtre ou ServiceBox)','S']]]]},
+ batterie:{tabs:[
+  ['Batterie',[['Tension','12 V','A'],['Capacité','70 Ah','W'],['Courant de démarrage (EN)','760 A','W'],['Technologie','AGM (Stop & Start)','W'],['Après remplacement','Déclarer la batterie à l\'outil de diagnostic','W']]],
+  ['Couples de serrage',[['Cosses de batterie','à relever','S'],['Bride de maintien','à relever','S']]]]}
+};
+
+let phase='choice',P={},inHand=null,docTab=0;
+function modal(html){let m=$('modal');if(!m){m=document.createElement('div');m.id='modal';m.className='modal';document.body.appendChild(m);m.addEventListener('click',onModal)}m.innerHTML=`<div class="win" role="dialog" aria-modal="true">${html}</div>`;m.hidden=false;m.querySelector('button')?.focus()}
+function closeModal(){const m=$('modal');if(m)m.hidden=true}
+function servante(msg=''){
+  modal(`<div class="wh"><b>Servante d'outils</b><button class="x" data-x>Fermer</button></div>
+   ${msg?`<div class="fb show bad">${msg}</div>`:''}
+   ${inHand?`<p class="ctx">En main : <b>${TOOLNAME[inHand]}</b></p>`:''}
+   ${TOOLS.map((d,n)=>`<details class="drawer"${n===0?' open':''}><summary>${d[0]}</summary><div class="tg">${d[1].map(([id,name])=>`<button class="tool" data-t="${id}">${name}</button>`).join('')}</div></details>`).join('')}`);
+}
+function ordi(){
+  const D=DOC[sc.id],ST={A:'Fichier atelier',W:'À confirmer ServiceBox',S:'À relever ServiceBox'};
+  modal(`<div class="wh"><b>Ordinateur atelier</b><button class="x" data-x>Fermer</button></div>
+   <div class="pc"><div class="pcveh">Documentation technique · ${VEH}</div>
+   <div class="pctabs">${D.tabs.map((t,n)=>`<button class="pct${n===docTab?' on':''}" data-d="${n}">${t[0]}</button>`).join('')}</div>
+   <table>${D.tabs[docTab][1].map(r=>`<tr><td>${r[0]}</td><td><b>${r[1]}</b><br><small class="st st${r[2]}">${ST[r[2]]}</small></td></tr>`).join('')}</table>
+   <p class="pcnote">Pour le jeu. Les valeurs « à confirmer » viennent de catalogues de pièces et de guides trouvés sur internet : à vérifier sur ServiceBox avec le VIN avant de s'en servir en atelier.</p></div>`);
+}
+function onModal(e){
+  if(e.target.id==='modal'||e.target.closest('[data-x]'))return closeModal();
+  const d=e.target.closest('[data-d]');if(d){docTab=+d.dataset.d;return ordi()}
+  const t=e.target.closest('[data-t]');if(t)return takeTool(t.dataset.t);
+}
+function takeTool(id){
+  if(phase!=='tool'){inHand=id;closeModal();return toolChip()}
+  if(id===P.tool){inHand=id;phase='choice';closeModal();sound(false);toolChip();renderOpts();return}
+  tried=true;pts=Math.max(0,pts-3);hud();sound(true);
+  servante(`<strong>Pas le bon outil</strong>« ${TOOLNAME[id]} » ne convient pas pour ce geste. Remets-le dans la servante et choisis-en un autre.`);
+}
+function toolChip(){const c=$('inhand');if(c)c.textContent=inHand?`Outil en main : ${TOOLNAME[inHand]}`:'Aucun outil en main'}
+
+/* ===== CLASSEMENT ===== */
+const CLASSES=['MA G2','MVA 2 G1','Autre groupe'];
+let player=store.get('atelier-player')||{name:'',cls:CLASSES[0]},rkM='freins',rkL='apprenti';
+const SCORE_URL=(window.ATELIER_CONFIG&&window.ATELIER_CONFIG.scoreUrl)||'';
+function savePlayer(silent){
+  const n=$('pName'),c=$('pClass');if(!n)return true;
+  player={name:n.value.trim().slice(0,20),cls:c.value};store.set('atelier-player',player);
+  if(!player.name&&!silent){n.focus();n.placeholder='Écris ton prénom ou un pseudo';n.classList.add('err');return false}
+  return true;
+}
+function sendScore(d){
+  d.date=new Date().toLocaleDateString('fr-FR');
+  const loc=store.get('atelier-scores')||[];loc.push(d);store.set('atelier-scores',loc.slice(-200));
+  if(SCORE_URL)try{fetch(SCORE_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(d)})}catch(e){}
+}
+async function loadScores(){
+  if(SCORE_URL){try{const r=await fetch(SCORE_URL+(SCORE_URL.includes('?')?'&':'?')+'t='+Date.now());const j=await r.json();if(Array.isArray(j))return{list:j,shared:true}}catch(e){}}
+  return{list:store.get('atelier-scores')||[],shared:false};
+}
+async function ranking(){
+  menuMode=true;$('title').textContent='Classement';{const sh=$('shot');sh.src='./accueil.jpg';sh.hidden=false;sh.classList.add('orbit')}
+  panel.innerHTML=`<div class="tag">Classement des joueurs</div><h2>Qui est le meilleur mécano ?</h2><p class="ctx">Chargement…</p>`;
+  const {list,shared}=await loadScores();
+  const best={};
+  list.filter(d=>d.mission===rkM&&d.niveau===rkL&&d.nom).forEach(d=>{const k=(d.nom+'|'+d.classe).toLowerCase();const b=best[k];const sc=(+d.note)*1e6+(+d.points)*1e3-(+d.casse);if(!b||sc>b.sc)best[k]={...d,sc}});
+  const rows=Object.values(best).sort((a,b)=>b.sc-a.sc).slice(0,50);
+  panel.innerHTML=`<div class="tag">Classement des joueurs</div><h2>Qui est le meilleur mécano ?</h2>
+   <div class="lvl">${SCEN.map(s=>`<button class="lv${s.id===rkM?' on':''}" data-rm="${s.id}">${({freins:'Freins',vidange:'Vidange',batterie:'Batterie'})[s.id]}</button>`).join('')}</div>
+   <div class="lvl"><button class="lv${rkL==='apprenti'?' on':''}" data-rl="apprenti">Apprenti</button><button class="lv${rkL==='pro'?' on':''}" data-rl="pro">Pro</button></div>
+   ${rows.length?`<table class="rank"><thead><tr><th>#</th><th>Joueur</th><th>Note</th><th>Casse</th></tr></thead><tbody>${rows.map((d,k)=>`<tr${d.nom===player.name&&d.classe===player.cls?' class="me"':''}><td>${k+1}</td><td><b>${esc(d.nom)}</b><br><small>${esc(d.classe||'')} · ${esc(d.date||'')}</small></td><td><b>${esc(d.note)}/20</b><br><small>${esc(d.points)} pts</small></td><td>${(+d.casse).toLocaleString('fr-FR')} €</td></tr>`).join('')}</tbody></table>`:'<p class="ctx">Pas encore de score pour cette mission et ce niveau.</p>'}
+   <p class="note">${shared?'Classement partagé : meilleur score de chaque joueur.':'Classement de ce téléphone seulement (le classement partagé n\'est pas encore branché).'}</p>
+   <button class="back" id="back">← Menu des missions</button>`;
+}
+function sound(bad){
+  try{audio=audio||new AudioContext();const t=audio.currentTime;
+    if(bad){const n=audio.createBufferSource(),b=audio.createBuffer(1,audio.sampleRate*.5,audio.sampleRate),d=b.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=(Math.random()*2-1)*(1-j/d.length)**2;n.buffer=b;const f=audio.createBiquadFilter();f.type='lowpass';f.frequency.value=900;n.connect(f).connect(audio.destination);n.start(t)}
+    else{[660,880].forEach((fq,k)=>{const o=audio.createOscillator(),gn=audio.createGain();o.frequency.value=fq;gn.gain.setValueAtTime(.15,t+k*.1);gn.gain.exponentialRampToValueAtTime(.001,t+k*.1+.25);o.connect(gn).connect(audio.destination);o.start(t+k*.1);o.stop(t+k*.1+.3)})}
+  }catch(e){}
+  try{navigator.vibrate&&navigator.vibrate(bad?[120,60,200]:30)}catch(e){}
+}
+function fx(txt,bad){
+  const f=$('flash');f.className='flash';void f.offsetWidth;f.className='flash on '+(bad?'bad':'good');$('flashTxt').textContent=txt;
+  if(bad){shake=0.6;
+    if(/SPLASH|PSCHHH|GLISSE|PLIC|POLLUTION/.test(txt))burst(0x8a5a14,60,0.8);
+    else if(/FLAMMES/.test(txt))burst(0xff4a10,70,0.6);
+    else if(/ZAP/.test(txt))burst(0x9fd8ff,70,1.2);
+    else if(/FUMÉE/.test(txt))burst(0xbbbbbb,60,0.4);
+    else if(/CRAC|BOUM|SCRITCH|VOIL|AÏE/.test(txt))burst(0xffa030,60,1);
+  }
+}
+function renderOpts(){
+  const st=STEPS[i];
+  if(phase==='tool'){$('opts').innerHTML=`<div class="need"><p>Avant ce geste, prends le bon outil.</p><button class="pb" id="bServ2">Ouvrir la servante</button></div>`;return}
+  const list=phase==='val'?P.vo:st.o;
+  $('opts').innerHTML=(phase==='val'?`<p class="vq">${P.val.q}</p>`:'')+list.map((o,k)=>`<button class="opt" data-k="${k}">${o.t}</button>`).join('');
+}
+function pick(k){
+  const st=STEPS[i],list=phase==='val'?P.vo:st.o,o=list[k],btn=$('opts').querySelectorAll('.opt')[k],fb=$('fb');
+  if(o.r==='ok'&&phase==='choice'&&P.val){
+    fb.className='fb show good';fb.innerHTML=`<strong>Bon geste !</strong>${o.e}`;sound(false);
+    phase='val';renderOpts();return;
+  }
+  if(o.r==='ok'){
+    if(!tried){pts+=10;firstTry++}
+    $('opts').querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add('right');
+    fb.className='fb show good';fb.innerHTML=`<strong>Bon geste !</strong>${o.e}`;
+    fx('OK !',false);sound(false);$('next').className='next show';
+    $('next').textContent=i===STEPS.length-1?'Voir le bilan →':'Étape suivante →';
+  }else{
+    tried=true;btn.disabled=true;btn.classList.add('wrong');cost+=o.c||0;
+    if(o.r==='ko'){lives--;fx(o.fx||'CRAC !',true);sound(true)}else{pts=Math.max(0,pts-3)}
+    fb.className='fb show bad';fb.innerHTML=`<strong>${o.r==='ko'?'Casse'+(o.c?` : ${o.c.toLocaleString('fr-FR')} € pour le garage`:''):'Pas le bon geste'}</strong>${o.e} Choisis une autre solution.`;
+    hud();if(lives<=0)return setTimeout(()=>end(true),1400);
+  }
+  hud();
+}
+function end(fired){
+  const note=Math.round(firstTry/STEPS.length*20);
+  if(!fired){const key='atelier-best-'+sc.id+'-'+level,b=store.get(key);if(!b||note>b.note)store.set(key,{note,cost})}
+  sendScore({nom:player.name,classe:player.cls,mission:sc.id,niveau:level,note:fired?0:note,points:pts,casse:cost,termine:!fired});
+  menuMode=false;$('shot').hidden=true;setState({w:1,up:0},'standG');
+  panel.innerHTML=`<div class="tag">${esc(sc.name)} · niveau ${level==='pro'?'Pro':'Apprenti'}</div>
+   <h2>${fired?'Le patron te convoque : trop de casse !':'Note : '+note+' / 20'}</h2>
+   <p class="ctx">Bons gestes du premier coup : <b>${firstTry} / ${STEPS.length}</b><br>Points : <b>${pts}</b><br>Coût des casses pour le garage : <b>${cost.toLocaleString('fr-FR')} €</b></p>
+   <p class="ctx">${fired?'Tu as perdu tous tes jokers avant la fin. Relis les explications et recommence !':cost===0?'Aucune casse : le client repart en sécurité et le patron est content.':'Chaque euro de casse, c\'est le garage qui le paie. Recommence pour faire mieux !'}</p>
+   <button class="next show" id="again">Recommencer cette intervention</button>
+   <button class="pb" id="bRank">Voir le classement</button>
+   <button class="back" id="back">← Menu des missions</button>`;
+  i=STEPS.length;hud();
+}
+panel.addEventListener('click',e=>{
+  if(e.target.closest('#bServ,#bServ2'))return servante();
+  if(e.target.closest('#bOrdi'))return ordi();
+  const o=e.target.closest('.opt');if(o&&!o.disabled)return pick(+o.dataset.k);
+  const c=e.target.closest('.card');if(c){if(!savePlayer())return;return start(c.dataset.s)}
+  if(e.target.closest('#bRank')){savePlayer(true);return ranking()}
+  const rf=e.target.closest('[data-rm],[data-rl]');if(rf){if(rf.dataset.rm)rkM=rf.dataset.rm;if(rf.dataset.rl)rkL=rf.dataset.rl;return ranking()}
+  const l=e.target.closest('.lv');if(l){level=l.dataset.l;store.set('atelier-level',level);return menu()}
+  if(e.target.closest('#next')){i++;return i<STEPS.length?show():end(false)}
+  if(e.target.closest('#again'))return start(sc.id);
+  if(e.target.closest('#back'))return menu();
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+try{if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js')}catch(e){}
+level=store.get('atelier-level')||'apprenti';
+menu();
+}
+
+</script>
+</body>
+</html>
