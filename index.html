@@ -675,76 +675,128 @@ function menu(){
   hud();
 }
 
-/* Questions de technologie glissées toutes les 4 étapes (connaissances générales, pas de valeur constructeur) */
+/* Questions de technologie glissées toutes les 4 étapes, tirées au hasard à chaque partie */
 const TECH={
  freins:[
-  {q:"Techno : pourquoi les disques avant sont souvent ventilés ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"Pour mieux évacuer la chaleur et garder un freinage efficace",r:'ok',e:"L'air circule entre les deux faces du disque : il chauffe moins, le freinage reste efficace."},
-   {t:"Pour alléger la voiture",r:'meh',e:"Non : un disque ventilé est même plus épais. Son but est de refroidir."},
-   {t:"Pour que les plaquettes fassent moins de bruit",r:'meh',e:"Non : les canaux servent à faire circuler l'air pour refroidir le disque."}]},
-  {q:"Techno : comment la force de ton pied arrive jusqu'aux pistons d'étrier ?",ctx:"Question de technologie sur le circuit hydraulique.",o:[
-   {t:"Le liquide ne se comprime pas : la pression se transmet dans tout le circuit",r:'ok',e:"C'est le principe de Pascal : la pression créée au maître-cylindre se retrouve à chaque piston."},
-   {t:"Le liquide se comprime et fait ressort",r:'meh',e:"Non : un liquide est pratiquement incompressible. C'est l'air qui se comprime, d'où la purge."},
-   {t:"Par un câble relié à chaque roue",r:'meh',e:"Non : le frein de service est hydraulique. Le câble, c'est souvent le frein à main."}]},
-  {q:"Techno : qu'est-ce que le « fading » ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"La perte d'efficacité des freins quand ils sont trop chauds",r:'ok',e:"Après de longs freinages, les freins chauffent et freinent moins bien : c'est le fading."},
-   {t:"Le grincement des plaquettes neuves",r:'meh',e:"Non : le fading est une baisse d'efficacité due à la chaleur."},
-   {t:"L'usure en biseau des plaquettes",r:'meh',e:"Non : le fading est lié à la température, pas à la forme d'usure."}]}],
+  {q:"Comment un étrier flottant serre-t-il les deux plaquettes avec un seul piston ?",o:[
+   {t:"Le piston pousse la plaquette intérieure, l'étrier coulisse et ramène la plaquette extérieure",r:'ok',e:"Par réaction, l'étrier glisse sur ses colonnettes et plaque la plaquette extérieure contre le disque."},
+   {t:"Un deuxième piston caché pousse la plaquette extérieure",r:'meh',e:"Non : il n'y a qu'un piston. C'est le coulissement de l'étrier qui serre la plaquette extérieure."},
+   {t:"Le disque se déplace vers la plaquette extérieure",r:'meh',e:"Non : le disque ne bouge pas. C'est l'étrier qui coulisse sur ses colonnettes."}]},
+  {q:"Quel élément ramène le piston d'étrier au repos ?",o:[
+   {t:"Le joint d'étanchéité du piston, qui se déforme puis reprend sa forme",r:'ok',e:"Le joint à section carrée se déforme au freinage et ramène le piston en reprenant sa forme."},
+   {t:"Un ressort placé derrière le piston",r:'meh',e:"Non : c'est le joint d'étanchéité du piston qui le ramène."},
+   {t:"La pression du liquide qui s'inverse",r:'meh',e:"Non : c'est le joint du piston qui le ramène en reprenant sa forme."}]},
+  {q:"Un disque porte « MIN TH 22 mm ». Tu mesures 21,6 mm. Que fais-tu ?",o:[
+   {t:"Je remplace les deux disques et les plaquettes de l'essieu",r:'ok',e:"21,6 mm est sous la cote mini : disques et plaquettes se changent par essieu complet."},
+   {t:"Je remplace seulement ce disque",r:'meh',e:"Non : on remplace toujours les deux disques et les plaquettes du même essieu."},
+   {t:"Je le garde, 0,4 mm ce n'est rien",r:'ko',c:300,fx:'DANGER',e:"Hors cote = remplacement obligatoire : c'est un organe de sécurité."}]},
+  {q:"Quand la vitesse double, l'énergie que les freins doivent dissiper est…",o:[
+   {t:"Multipliée par 4",r:'ok',e:"L'énergie cinétique dépend du carré de la vitesse : 2 × 2 = 4."},
+   {t:"Multipliée par 2",r:'meh',e:"Non : elle dépend du carré de la vitesse, donc × 4."},
+   {t:"La même",r:'meh',e:"Non : plus on va vite, plus il y a d'énergie à transformer en chaleur (× 4 quand la vitesse double)."}]},
+  {q:"Pourquoi le montage des circuits en X est-il plus sûr en cas de fuite ?",o:[
+   {t:"Chaque circuit freine une roue avant : on garde environ la moitié du freinage et la voiture reste stable",r:'ok',e:"En X, chaque circuit freine une roue avant et la roue arrière opposée."},
+   {t:"Il n'y a plus jamais de fuite",r:'meh',e:"Non : une fuite reste possible, mais un circuit continue de freiner."},
+   {t:"Les deux circuits freinent seulement l'avant",r:'meh',e:"Non : chaque circuit freine une roue avant et la roue arrière opposée."}]},
+  {q:"La distance d'arrêt, c'est…",o:[
+   {t:"La distance de réaction + la distance de freinage",r:'ok',e:"Pendant le temps de réaction, la voiture avance sans freiner, puis vient la distance de freinage."},
+   {t:"Seulement la distance de freinage",r:'meh',e:"Non : il faut ajouter la distance parcourue pendant le temps de réaction."},
+   {t:"La distance de freinage moins la distance de réaction",r:'meh',e:"Non : les deux distances s'additionnent."}]}],
  vidange:[
-  {q:"Techno : sur un bidon « 0W-30 », que veut dire le « 0W » ?",ctx:"Question de technologie sur la lubrification.",o:[
-   {t:"La viscosité à froid (W = winter, hiver)",r:'ok',e:"0W : l'huile reste fluide à froid. Le 30 indique la viscosité à chaud."},
-   {t:"0 % d'eau dans l'huile",r:'meh',e:"Non : W veut dire winter (hiver). C'est le comportement de l'huile à froid."},
-   {t:"Le poids de l'huile",r:'meh',e:"Non : c'est un indice de viscosité à froid."}]},
-  {q:"Techno : à quoi sert l'huile moteur ?",ctx:"Question de technologie sur la lubrification.",o:[
-   {t:"Lubrifier, refroidir, nettoyer et protéger les pièces",r:'ok',e:"L'huile réduit les frottements, évacue une partie de la chaleur, transporte les impuretés vers le filtre et protège de la corrosion."},
-   {t:"Seulement lubrifier",r:'meh',e:"Pas seulement : elle refroidit, nettoie et protège aussi."},
-   {t:"Refroidir le liquide de refroidissement",r:'meh',e:"Non : chaque circuit a son rôle. L'huile lubrifie et refroidit les pièces du moteur."}]},
-  {q:"Techno : le témoin de pression d'huile s'allume, moteur tournant. Que faut-il faire ?",ctx:"Question de technologie sur la lubrification.",o:[
-   {t:"Arrêter le moteur tout de suite et chercher la cause",r:'ok',e:"Sans pression d'huile, le moteur peut casser en quelques minutes."},
-   {t:"Continuer à rouler jusqu'au garage",r:'meh',e:"Non : rouler sans pression d'huile peut détruire le moteur."},
-   {t:"Rien, c'est juste le rappel de vidange",r:'meh',e:"Non : le témoin de pression d'huile signale un vrai danger pour le moteur."}]}],
+  {q:"Sur une huile « 5W-30 », que veulent dire 5W et 30 ?",o:[
+   {t:"5W : fluidité à froid ; 30 : viscosité à chaud",r:'ok',e:"W comme winter : le chiffre avant le W concerne le froid, celui d'après le chaud."},
+   {t:"5W : 5 litres ; 30 : 30 000 km",r:'meh',e:"Non : ce sont des indices de viscosité, à froid puis à chaud."},
+   {t:"5W : viscosité à chaud ; 30 : viscosité à froid",r:'meh',e:"C'est l'inverse : 5W pour le froid, 30 pour le chaud."}]},
+  {q:"Que signifie la catégorie ACEA C sur un bidon d'huile ?",o:[
+   {t:"Huile à faible teneur en cendres, compatible catalyseur et filtre à particules",r:'ok',e:"Les huiles C protègent les systèmes de dépollution."},
+   {t:"Huile réservée aux voitures de course",r:'meh',e:"Non : C = faible teneur en cendres, pour catalyseur et FAP."},
+   {t:"Huile pour boîte de vitesses",r:'meh',e:"Non : c'est une huile moteur à faible teneur en cendres."}]},
+  {q:"Dans quel ordre l'huile circule-t-elle ?",o:[
+   {t:"Carter → crépine → pompe → filtre → paliers → culasse",r:'ok',e:"Puis l'huile retourne au carter par gravité."},
+   {t:"Carter → filtre → crépine → culasse → pompe",r:'meh',e:"Non : la crépine est avant la pompe, le filtre juste après la pompe."},
+   {t:"Pompe → carter → culasse → crépine → filtre",r:'meh',e:"Non : carter → crépine → pompe → filtre → paliers → culasse."}]},
+  {q:"Le voyant d'huile s'allume au ralenti, moteur chaud, niveau correct. Que contrôles-tu en premier ?",o:[
+   {t:"La pression avec un manomètre à la place du manocontact",r:'ok',e:"On vérifie d'abord si le manque de pression est réel ou si c'est un défaut électrique."},
+   {t:"Je change la pompe à huile directement",r:'meh',e:"Non : on mesure d'abord la pression pour confirmer la panne."},
+   {t:"Je rajoute de l'huile",r:'meh',e:"Non : le niveau est correct. On mesure la pression au manomètre."}]},
+  {q:"Quels sont les rôles de l'huile moteur ?",o:[
+   {t:"Lubrifier, refroidir, nettoyer, protéger, étancher et amortir",r:'ok',e:"Le film d'huile sépare les pièces et a plusieurs autres rôles."},
+   {t:"Seulement lubrifier",r:'meh',e:"Pas seulement : elle refroidit, nettoie, protège, étanche et amortit aussi."},
+   {t:"Refroidir le liquide de refroidissement",r:'meh',e:"Non : elle lubrifie, refroidit, nettoie, protège, étanche et amortit."}]},
+  {q:"Que fais-tu de l'huile usagée ?",o:[
+   {t:"C'est un déchet dangereux : filière agréée uniquement",r:'ok',e:"Elle va dans le récupérateur puis vers une filière agréée."},
+   {t:"Je la verse dans l'évier avec beaucoup d'eau",r:'ko',c:1500,fx:'AMENDE',e:"Interdit : l'huile usagée est un déchet dangereux."},
+   {t:"Je la mets avec les ordures ménagères",r:'ko',c:1500,fx:'AMENDE',e:"Interdit : filière agréée uniquement."}]}],
  batterie:[
-  {q:"Techno : une batterie au plomb de 12 V contient combien d'éléments ?",ctx:"Question de technologie sur l'électricité.",o:[
-   {t:"6 éléments d'environ 2 V",r:'ok',e:"6 éléments d'environ 2,1 V en série donnent environ 12,6 V batterie chargée."},
-   {t:"12 éléments de 1 V",r:'meh',e:"Non : un élément au plomb fait environ 2 V. Il en faut 6."},
-   {t:"1 seul élément de 12 V",r:'meh',e:"Non : la batterie est faite de 6 éléments d'environ 2 V branchés en série."}]},
-  {q:"Techno : sur l'étiquette, que veut dire « 70 Ah » ?",ctx:"Question de technologie sur l'électricité.",o:[
-   {t:"La capacité : la quantité d'électricité que la batterie peut fournir",r:'ok',e:"Ah = ampères-heures. Plus la capacité est grande, plus la batterie peut fournir de courant longtemps."},
-   {t:"Le courant de démarrage",r:'meh',e:"Non : le courant de démarrage est l'autre valeur en ampères (A), par exemple 760 A."},
-   {t:"La tension de la batterie",r:'meh',e:"Non : la tension se mesure en volts (V). Ah, c'est la capacité."}]},
-  {q:"Techno : pourquoi une batterie AGM sur une voiture Stop & Start ?",ctx:"Question de technologie sur l'électricité.",o:[
-   {t:"Elle supporte mieux les décharges et recharges répétées",r:'ok',e:"Avec le Stop & Start, la batterie travaille à chaque arrêt : l'AGM est faite pour ces cycles."},
-   {t:"Elle n'a jamais besoin d'être rechargée",r:'meh',e:"Non : toutes les batteries se rechargent. L'AGM supporte mieux les cycles."},
-   {t:"Elle donne plus de 12 V",r:'meh',e:"Non : c'est toujours une batterie 12 V. Sa construction la rend plus résistante aux cycles."}]}],
+  {q:"Pourquoi une batterie 12 V comporte-t-elle 6 éléments ?",o:[
+   {t:"Chaque élément donne environ 2,1 V : 6 en série donnent 12,6 V",r:'ok',e:"6 × 2,1 V = 12,6 V batterie chargée."},
+   {t:"Chaque élément donne 12 V",r:'meh',e:"Non : un élément au plomb donne environ 2,1 V."},
+   {t:"Pour pouvoir en changer un seul quand il est usé",r:'meh',e:"Non : c'est pour obtenir 12 V avec 6 éléments d'environ 2,1 V en série."}]},
+  {q:"Sur l'étiquette, que veut dire « 680 A EN » ?",o:[
+   {t:"Le courant de démarrage à froid (à −18 °C)",r:'ok',e:"Les Ah donnent la capacité, les A EN le courant de démarrage à froid."},
+   {t:"La capacité de la batterie",r:'meh',e:"Non : la capacité est en Ah. A EN = courant de démarrage à froid."},
+   {t:"La tension maximale",r:'meh',e:"Non : la tension est en volts. A EN = courant de démarrage à froid."}]},
+  {q:"Une batterie au repos mesure 12,15 V. Que fais-tu ?",o:[
+   {t:"Elle est chargée à environ 50 % : je la recharge avant tout test",r:'ok',e:"12,6 V = chargée ; sous 12,4 V, il faut la recharger."},
+   {t:"Elle est pleine, je continue",r:'meh',e:"Non : pleine, c'est environ 12,6 V. À 12,15 V elle est à moitié."},
+   {t:"Elle est morte, je la jette",r:'meh',e:"Pas forcément : on la recharge d'abord, puis on la teste."}]},
+  {q:"Pourquoi débrancher la borne − en premier ?",o:[
+   {t:"Si la clé touche la masse en desserrant le +, il n'y a pas de court-circuit",r:'ok',e:"En commençant par le −, le circuit de masse est déjà coupé."},
+   {t:"Parce que la borne − est plus facile à atteindre",r:'meh',e:"Non : c'est une question de sécurité contre le court-circuit."},
+   {t:"Peu importe l'ordre",r:'ko',c:250,fx:'ÉTINCELLE',e:"Si la clé touche la masse sur le +, c'est le court-circuit."}]},
+  {q:"Le Stop & Start ne marche plus depuis le changement de batterie. Cause la plus probable ?",o:[
+   {t:"La nouvelle batterie n'a pas été déclarée à la valise",r:'ok',e:"Le calculateur se base encore sur les données de l'ancienne batterie."},
+   {t:"La batterie est montée à l'envers",r:'meh',e:"Peu probable : la cause habituelle est l'oubli de la déclaration à la valise."},
+   {t:"Le démarreur est mort",r:'meh',e:"Non : il faut d'abord déclarer la batterie à la valise."}]},
+  {q:"Après une charge complète, une batterie mesure 10,6 V au repos. Conclusion ?",o:[
+   {t:"Un élément est probablement en court-circuit : batterie à remplacer",r:'ok',e:"Il manque environ 2 V, soit un élément."},
+   {t:"Elle est simplement froide",r:'meh',e:"Non : il manque environ 2 V, un élément est en court-circuit."},
+   {t:"Il faut la recharger encore une fois",r:'meh',e:"Elle vient d'être chargée : il manque un élément, elle est à remplacer."}]}],
  tambour:[
-  {q:"Techno : à quoi servent les ressorts de rappel d'un frein à tambour ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"À ramener les mâchoires au repos quand on lâche la pédale",r:'ok',e:"Sans eux, les garnitures resteraient contre le tambour : le frein frotterait et chaufferait."},
-   {t:"À appuyer les mâchoires contre le tambour",r:'meh',e:"Non : c'est le cylindre de roue qui écarte les mâchoires. Les ressorts les ramènent."},
-   {t:"À tenir le tambour sur le moyeu",r:'meh',e:"Non : le tambour tient par la roue et ses fixations. Les ressorts ramènent les mâchoires."}]},
-  {q:"Techno : à quoi sert le rattrapage de jeu automatique ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"À compenser l'usure des garnitures",r:'ok',e:"Quand les garnitures s'usent, il rapproche les mâchoires du tambour : la course de pédale et de frein à main reste correcte."},
-   {t:"À régler la pression du liquide",r:'meh',e:"Non : il agit sur l'écartement des mâchoires, pas sur le liquide."},
-   {t:"À bloquer la roue au stationnement",r:'meh',e:"Non : ça, c'est le rôle du frein à main."}]},
-  {q:"Techno : sur un frein à tambour, pourquoi une mâchoire freine plus fort que l'autre ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"La rotation du tambour l'entraîne et la plaque davantage",r:'ok',e:"La mâchoire primaire (comprimée) est entraînée par le tambour : c'est l'effet d'auto-serrage."},
-   {t:"Parce que son ressort est plus fort",r:'meh',e:"Non : c'est la rotation du tambour qui entraîne une des mâchoires (auto-serrage)."},
-   {t:"Parce qu'elle a plus de liquide",r:'meh',e:"Non : les deux pistons du cylindre de roue reçoivent la même pression."}]}],
+  {q:"Qu'est-ce que l'effet d'enroulement d'un frein à tambour ?",o:[
+   {t:"Le tambour entraîne le segment primaire, qui s'arc-boute et freine plus fort",r:'ok',e:"Le segment secondaire, lui, est repoussé et freine moins."},
+   {t:"Le câble de frein à main s'enroule autour du tambour",r:'meh',e:"Non : c'est le segment primaire entraîné par le tambour qui freine plus fort."},
+   {t:"Les deux segments freinent exactement pareil",r:'meh',e:"Non : le primaire freine plus que le secondaire."}]},
+  {q:"Citer un inconvénient du frein à tambour.",o:[
+   {t:"Il évacue mal la chaleur",r:'ok',e:"Il est aussi lourd et moins progressif. On le garde à l'arrière des petits véhicules : il coûte moins cher et intègre le frein de stationnement."},
+   {t:"Il ne peut pas servir de frein de stationnement",r:'meh',e:"Au contraire : il intègre facilement le frein de stationnement."},
+   {t:"Il coûte plus cher qu'un frein à disque",r:'meh',e:"Non : il est moins cher, c'est pour ça qu'on le trouve encore."}]},
+  {q:"Pourquoi réduit-on la pression de freinage des roues arrière ?",o:[
+   {t:"Au freinage, la charge passe à l'avant : les roues arrière délestées se bloqueraient",r:'ok',e:"Une roue arrière bloquée, c'est le risque de tête-à-queue."},
+   {t:"Pour que les garnitures arrière durent plus longtemps",r:'meh',e:"Non : c'est pour éviter le blocage des roues arrière délestées."},
+   {t:"Parce que les tambours sont plus fragiles",r:'meh',e:"Non : c'est le report de charge vers l'avant qui allège l'arrière."}]},
+  {q:"Quelle qualité doit avoir une garniture de frein ?",o:[
+   {t:"Un coefficient de frottement stable, même quand elle chauffe",r:'ok',e:"Elle doit aussi résister à l'usure, ne pas abîmer la piste, ne pas faire de bruit et récupérer vite après mouillage."},
+   {t:"Être la plus dure possible pour ne jamais s'user",r:'meh',e:"Non : elle doit surtout avoir un frottement stable, sans abîmer la piste."},
+   {t:"Être lubrifiée pour ne pas faire de bruit",r:'ko',c:150,fx:'GLISSE',e:"Jamais de graisse sur une garniture : elle ne freinerait plus."}]}],
  purge:[
-  {q:"Techno : pourquoi faut-il remplacer le liquide de frein régulièrement ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"Il absorbe l'humidité et bout plus facilement",r:'ok',e:"Le liquide est hygroscopique : avec l'eau, son point d'ébullition baisse et des bulles de vapeur peuvent se former."},
-   {t:"Il s'évapore dans le bocal",r:'meh',e:"Non : le problème, c'est l'eau qu'il absorbe avec le temps."},
-   {t:"Il devient trop épais",r:'meh',e:"Non : il se charge en eau, ce qui baisse son point d'ébullition."}]},
-  {q:"Techno : pourquoi l'air dans le circuit de freinage est dangereux ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"L'air se comprime : la pédale devient molle et le freinage moins bon",r:'ok',e:"Une partie de la course de pédale sert à comprimer l'air au lieu de pousser les pistons."},
-   {t:"L'air fait rouiller les disques",r:'meh',e:"Non : le danger, c'est que l'air se comprime dans le circuit."},
-   {t:"L'air fait monter le niveau du bocal",r:'meh',e:"Non : l'air se comprime, la pédale devient spongieuse."}]},
-  {q:"Techno : le niveau du bocal baisse lentement au fil des mois, sans aucune fuite. Pourquoi ?",ctx:"Question de technologie sur le freinage.",o:[
-   {t:"Les plaquettes s'usent : les pistons sortent et prennent plus de liquide",r:'ok',e:"C'est normal : il faut contrôler l'usure des plaquettes, pas forcément rajouter du liquide."},
-   {t:"Le liquide s'évapore",r:'meh',e:"Non : sans fuite, la baisse vient de l'usure des plaquettes."},
-   {t:"Le maître-cylindre consomme du liquide",r:'meh',e:"Non : rien ne se consomme. Les pistons des étriers sortent à cause de l'usure."}]}]
+  {q:"Pourquoi le liquide de frein doit-il être remplacé régulièrement ?",o:[
+   {t:"Il absorbe l'humidité : il peut bouillir au freinage",r:'ok',e:"Son point d'ébullition baisse et il perd ses qualités anticorrosion : pédale molle, perte d'efficacité."},
+   {t:"Il s'évapore dans le bocal",r:'meh',e:"Non : il absorbe l'eau, son point d'ébullition baisse."},
+   {t:"Il change de couleur, c'est juste esthétique",r:'meh',e:"Non : c'est une question de sécurité, il absorbe l'humidité."}]},
+  {q:"Pourquoi faut-il purger après une intervention sur le circuit ?",o:[
+   {t:"L'air dans le circuit rend la pédale molle",r:'ok',e:"L'air se comprime : la pédale s'enfonce sans bien freiner."},
+   {t:"Pour nettoyer les étriers",r:'meh',e:"Non : on purge pour chasser l'air, qui rend la pédale molle."},
+   {t:"Pour faire baisser le niveau du bocal",r:'meh',e:"Non : on chasse l'air du circuit."}]},
+  {q:"À quoi sert un maître-cylindre tandem ?",o:[
+   {t:"À alimenter deux circuits avec la même pression",r:'ok',e:"Si un circuit fuit, l'autre continue de freiner."},
+   {t:"À doubler la pression sur les roues avant",r:'meh',e:"Non : il alimente deux circuits avec la même pression."},
+   {t:"À remplacer le servofrein",r:'meh',e:"Non : le servofrein assiste, le tandem alimente deux circuits."}]},
+  {q:"Au maître-cylindre tandem, le circuit primaire fuit. Que se passe-t-il ?",o:[
+   {t:"Seul le circuit secondaire freine, avec une course de pédale plus longue",r:'ok',e:"Le piston primaire vient en appui sur le piston secondaire."},
+   {t:"Plus aucune roue ne freine",r:'meh',e:"Non : le circuit secondaire freine encore."},
+   {t:"Rien ne change",r:'meh',e:"Non : on perd un circuit et la course de pédale s'allonge."}]},
+  {q:"L'orifice de compensation du maître-cylindre est bouché. Conséquence ?",o:[
+   {t:"La pression ne retombe plus : les freins restent serrés et chauffent",r:'ok',e:"Au repos, cet orifice relie la chambre au réservoir pour laisser repartir le liquide."},
+   {t:"La pédale devient molle",r:'meh',e:"Non : la pression ne retombe plus, les freins restent serrés."},
+   {t:"Le bocal déborde",r:'meh',e:"Non : les freins restent serrés et chauffent."}]},
+  {q:"Pédale de frein très dure, moteur tournant. Que suspectes-tu ?",o:[
+   {t:"Le servofrein ou sa source de dépression",r:'ok',e:"Durite percée ou débranchée, clapet anti-retour, pompe à vide ou membrane percée."},
+   {t:"De l'air dans le circuit",r:'meh',e:"Non : l'air rend la pédale molle, pas dure."},
+   {t:"Des plaquettes neuves",r:'meh',e:"Non : une pédale dure moteur tournant vient de l'assistance."}]}]
 };
-function withTech(id,steps){const bank=TECH[id]||[],out=[];let k=0;
-  steps.forEach((st,j)=>{out.push({...st,n:j+1});if((j+1)%4===0&&j<steps.length-1&&k<bank.length){const t=bank[k++];out.push({...t,tag:'TECHNO',tech:true,n:null,o:t.o})}});
+function withTech(id,steps){const bank=[...(TECH[id]||[])].sort(()=>Math.random()-.5),out=[];let k=0;
+  steps.forEach((st,j)=>{out.push({...st,n:j+1});if((j+1)%4===0&&j<steps.length-1&&k<bank.length){const t=bank[k++];out.push({...t,tag:'TECHNO',tech:true,n:null,ctx:'Question de technologie.',o:t.o})}});
   return out}
 function start(id){
   sc=SCEN.find(s=>s.id===id);STEPS=withTech(sc.id,sc.steps).map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
