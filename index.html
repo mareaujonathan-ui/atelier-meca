@@ -33,6 +33,7 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 </style>
 <header><div class="in">
   <h1 id="title">Atelier méca</h1>
+  <button id="bVR" class="vrbtn" type="button">🥽 Mode VR</button>
   <div class="hud">
     <span>Étape<b id="hStep">1/15</b></span>
     <span>Points<b id="hPts">0</b></span>
@@ -114,6 +115,7 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 .lv{flex:1 1 140px;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:10px 14px;font-weight:700;min-height:44px}
 .lv.on{background:var(--ink);color:#111;border-color:var(--ink)}
 .cards{display:grid;gap:10px}
+.vrbtn{background:var(--or,#f0892b);color:#111;border:0;border-radius:999px;padding:7px 16px;font-weight:800;font-size:15px;cursor:pointer;order:3}
 .vrbox{display:grid;gap:6px;margin:10px 0;padding:10px 12px;border:2px dashed var(--line);border-radius:10px}.vrbox span{font-size:.85em;color:#b9bec6}
 .lnk{background:none;border:0;color:#f0892b;text-decoration:underline;padding:0;font:inherit;font-size:.9em;cursor:pointer}.blocs{flex-wrap:wrap}.blocs .lv{flex:1 1 18%;min-width:56px;padding-inline:4px;white-space:nowrap;font-size:.9em}.card .comp{font-size:.8em;color:#f0892b}.blocchip{margin:0 0 6px}
 .card{display:grid;gap:4px;text-align:start;background:#24282d;color:var(--ink);border:2px solid var(--line);border-inline-start:6px solid var(--red);border-radius:10px;padding:14px 16px}
@@ -665,8 +667,8 @@ function menu(){
    <div class="who"><label>Prénom<input id="pFirst" maxlength="20" autocomplete="given-name" value="${esc(player.first||'')}"></label>
      <label>Nom<input id="pLast" maxlength="25" autocomplete="family-name" value="${esc(player.last||'')}"></label></div>
    <button class="pb" id="bRank">Classement des joueurs</button>
-   ${VR&&!VR.on?`<div class="vrbox"><b>Jouer en réalité virtuelle</b><span>Écris d'abord ton prénom et ton nom (et ton code TFP si tu en as un).</span>
-     <div class="probar"><button class="pb" id="vrCard">Support téléphone</button>${vrXR?'<button class="pb" id="vrXR">Casque VR</button>':''}</div><p class="note" id="vrMsg">Support téléphone : mets le téléphone à l'horizontale dans le support. Vise un bouton avec la tête et garde-le au centre 1,5 s, ou touche l'écran.</p></div>`:''}
+   ${VR&&!VR.on?`<div class="vrbox"><b>🥽 Mode VR</b><span>Écris ton prénom et ton nom (et ton code TFP si tu en as un), touche « Mode VR » en haut, puis mets le téléphone à l'horizontale dans le support. Vise un bouton avec la tête et garde-le au centre 1,5 s, ou touche l'écran.</span>
+     ${vrXR?'<div class="probar"><button class="pb" id="vrCard">Support téléphone</button><button class="pb" id="vrXR">Casque VR (manettes)</button></div>':''}<p class="note" id="vrMsg"></p></div>`:''}
    ${tfp?`<p class="ctx" style="margin:10px 0 4px"><b>Espace TFP MA : choisis ton bloc</b> <button class="lnk" id="tfpOut">quitter</button></p>
    <div class="lvl blocs" role="group" aria-label="Bloc">${[0,1,2,3,4].map(k=>`<button class="lv${blocF===k?' on':''}" data-b="${k}">${k?'Bloc '+k:'Tous'}</button>`).join('')}</div>
    ${blocF?`<p class="note" style="margin:2px 0 8px">Bloc ${blocF} : ${BLOCS[blocF]}</p>`:''}
@@ -1221,6 +1223,10 @@ function vrCtrlHit(c){const m=new THREE.Matrix4().extractRotation(c.matrixWorld)
 function alertVR(t){const p=$('vrMsg');if(p)p.textContent=t}
 let vrXR=false;
 if(navigator.xr&&navigator.xr.isSessionSupported){navigator.xr.isSessionSupported('immersive-vr').then(ok=>{vrXR=ok;if(menuMode&&!sc)menu()}).catch(()=>{})}
+$('bVR').addEventListener('click',()=>{if(VR.on)return;
+  if($('pFirst')&&(!$('pFirst').value.trim()||!$('pLast').value.trim())){savePlayer();alertVR('Écris ton prénom et ton nom avant de mettre le casque.');panel.scrollIntoView({block:'start'});return}
+  const phone=matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<600;
+  if(vrXR&&!phone)vrHeadset();else vrCardboard()});
 panel.addEventListener('click',e=>{
   if(e.target.closest('#vrCard')){if(VR.on)return;if(!$('pFirst')?.value.trim()||!$('pLast')?.value.trim()){alertVR('Écris ton prénom et ton nom avant de mettre le casque.');return}vrCardboard()}
   if(e.target.closest('#vrXR')){if(VR.on)return;if(!$('pFirst')?.value.trim()||!$('pLast')?.value.trim()){alertVR('Écris ton prénom et ton nom avant de mettre le casque.');return}vrHeadset()}
