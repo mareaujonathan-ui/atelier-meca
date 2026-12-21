@@ -74,6 +74,16 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 .fb{border-radius:10px;padding:12px 14px;display:none}
 .fb.show{display:block}
 .fb.bad{background:rgba(220,50,40,.12);border:2px solid #d9372b}
+.hintb{display:flex;align-items:center;gap:10px;background:#22262b;color:var(--ink);border:2px dashed var(--red);border-radius:12px;padding:8px 12px;text-align:start;min-height:56px}
+.hintb small{display:block;color:var(--mute);font-weight:500;font-size:12px}.hintb:disabled{opacity:.45}
+.fb.hint{background:#22262b;border:2px solid var(--red)}.fb.hint strong{display:flex;align-items:center;gap:8px}.fb.hint svg{width:32px;height:32px;flex:none}
+.opt.barre{text-decoration:line-through}
+.shopi{display:flex;justify-content:space-between;gap:10px;align-items:center}.shopi small{display:block;color:var(--mute);font-weight:500;font-size:13px}.shopi b{white-space:nowrap;color:var(--red)}
+.shopi.on{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--bg))}
+.shopt{font-weight:800}.shopt.over{color:#ff6b5a}.small{font-size:13px;color:var(--mute)}
+#ecl{position:absolute;inset:0;z-index:3;background:#24272c}#ecl canvas{width:100%;height:100%;display:block;touch-action:none}
+.eclbar{position:absolute;left:8px;right:8px;bottom:8px;display:flex;gap:10px;align-items:center;pointer-events:none}.eclbar .pb{flex:0 0 auto;pointer-events:auto}.eclbar span{font-size:12px;color:#cfd3d8;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:6px}
+.eclh{margin:0;color:var(--mute);font-size:14px}.anb{margin-top:10px;width:100%}
 .fb.good{background:rgba(76,187,108,.1);border:2px solid var(--ok)}
 .fb strong{display:block;margin-bottom:4px}
 .next{align-self:stretch;background:var(--red);color:#111!important;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-weight:800;min-height:52px;display:none;text-transform:uppercase;letter-spacing:.03em}
@@ -144,9 +154,10 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 </div>
 
 <script src="config.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 {
 /* ===== Étapes (modifiables) =====
    s : w roue montée, up véhicule levé, cal 'on'|'hang', disc 'old'|'new'|'none'|'oily'
@@ -674,7 +685,7 @@ function setState(s0,v){
 
 /* toucher pour regarder autour */
 let drag=null;
-view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};view.setPointerCapture(e.pointerId);$('hint').style.display='none'});
+view.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,yaw,pitch};view.setPointerCapture(e.pointerId);$('fhint').style.display='none'});
 view.addEventListener('pointermove',e=>{if(!drag)return;yaw=Math.max(-1,Math.min(1,drag.yaw+(e.clientX-drag.x)*0.005));pitch=Math.max(-0.6,Math.min(0.6,drag.pitch+(e.clientY-drag.y)*0.004))});
 const endDrag=()=>drag=null;view.addEventListener('pointerup',endDrag);view.addEventListener('pointercancel',endDrag);
 
@@ -711,7 +722,7 @@ function hud(){
   const bar=$('bar');if(bar)bar.style.width=(sc?i/STEPS.length*100:0)+'%';
 }
 function menu(){
-  menuMode=true;sc=null;{const sh=$('shot');sh.onerror=()=>sh.hidden=true;sh.src='./accueil.jpg';sh.hidden=false;sh.classList.add('orbit')}pts=0;cost=0;lives=maxLives=level==='pro'?1:3;
+  eclStop();menuMode=true;sc=null;{const sh=$('shot');sh.onerror=()=>sh.hidden=true;sh.src='./accueil.jpg';sh.hidden=false;sh.classList.add('orbit')}pts=0;cost=0;lives=maxLives=level==='pro'?1:3;
   setState({w:1,up:0},'menu');$('title').textContent='Atelier méca';
   panel.innerHTML=`<div class="tag">Filière mécanique auto</div><h2>Choisis ta mission</h2>
    <p class="ctx">Tu vois l'atelier à travers les yeux du mécano. À chaque étape, choisis le bon geste. Une erreur grave casse quelque chose et coûte de l'argent au garage.</p>
@@ -880,18 +891,20 @@ function withTech(id,steps){const bank=[...(TECH[id]||[])].sort(()=>Math.random(
   steps.forEach((st,j)=>{out.push({...st,n:j+1});if((j+1)%4===0&&j<steps.length-1&&k<bank.length){const t=bank[k++];out.push({...t,tag:'TECHNO',tech:true,n:null,ctx:'Question de technologie.',o:t.o})}});
   return out}
 function start(id){
-  sc=SCEN.find(s=>s.id===id);STEPS=withTech(sc.id,sc.steps).map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
-  i=0;pts=0;cost=0;firstTry=0;lives=maxLives=level==='pro'?1:3;menuMode=false;inHand=null;docTab=0;
+  eclStop();sc=SCEN.find(s=>s.id===id);STEPS=insertEcl(withTech(sc.id,sc.steps)).map(st=>({...st,o:[...st.o].sort(()=>Math.random()-.5)}));
+  i=0;pts=0;cost=0;firstTry=0;hintsUsed=0;shopSel=new Set();shopOrd=[];shopOK=0;shopRes='';shopDone=!SHOP[sc.id];STEPS.started=shopDone;lives=maxLives=level==='pro'?1:3;menuMode=false;inHand=null;docTab=0;
   $('title').textContent=sc.name;
   panel.innerHTML=`${tfp?`<p class="chip blocchip">Bloc ${sc.bloc} TFP MA · ${esc(sc.comp)}</p>`:''}<div class="bar"><i id="bar"></i></div><div class="tag" id="tag"></div><h2 id="q"></h2><p class="ctx" id="ctx"></p>
    ${level==='pro'?`<div class="probar"><button class="pb" id="bServ">Servante d'outils</button><button class="pb" id="bOrdi">Ordinateur atelier</button></div><p class="chip" id="inhand">Aucun outil en main</p>`:''}
-   <div class="opts" id="opts"></div><div class="fb" id="fb"></div><button class="next" id="next">Étape suivante →</button>
+   <div id="hintW"></div><div class="opts" id="opts"></div><div class="fb" id="fhint"></div><div class="fb" id="fb"></div><button class="next" id="next">Étape suivante →</button>
    <button class="back" id="back">← Menu des missions</button>
    <p class="note">Coûts de casse fictifs, pour le jeu. Couples de serrage, quantités et références : toujours dans la documentation constructeur. ${sc.id==='distrib'?"Moteur : TU3JP de l'atelier (C3 / 206).":"Véhicule : Peugeot 208 de l'atelier."}</p>`;
-  show();
+  shopDone?show():shop();
 }
 function show(){
-  const st=STEPS[i];tried=false;if(!st.tech)setState(st.s,st.v);
+  eclStop();const st=STEPS[i];tried=false;helped=false;$('fhint').className='fb';$('hintW').innerHTML='';
+  if(st.eclate){phase='ecl';$('shot').hidden=true;setState({w:0,up:1},'close');$('tag').textContent=`Étape ${i+1} — ${st.tag}`;$('q').textContent=st.q;$('ctx').textContent=st.ctx;
+    $('fb').className='fb';$('next').className='next';eclStart();hud();return}if(!st.tech)setState(st.s,st.v);
   if(!st.tech&&!st.img&&IMGS[sc.id]&&IMGS[sc.id].includes(st.n))st.img=`./${sc.id}-${String(st.n).padStart(2,'0')}.jpg`;
   const shot=$('shot');if(!st.tech){shot.classList.remove('orbit');shot.onerror=()=>shot.hidden=true;if(st.img){shot.src=st.img;shot.hidden=false;shot.style.animation='none';void shot.offsetWidth;shot.style.animation=''}else shot.hidden=true;}
   if(!st.tech&&st.v==='bench')setBench(st.bench||['Ø266×12','Ø283×26 V','Ø266×22 V'],sc.id==='freins'?'DISQUE':sc.id==='vidange'?'HUILE':'BATTERIE');
@@ -1080,8 +1093,9 @@ function fx(txt,bad){
 }
 function renderOpts(){
   const st=STEPS[i];
-  if(phase==='tool'){$('opts').innerHTML=`<div class="need"><p>Avant ce geste, prends le bon outil.</p><button class="pb" id="bServ2">Ouvrir la servante</button></div>`;return}
+  if(phase==='tool'){const hw0=$('hintW');if(hw0)hw0.innerHTML='';$('opts').innerHTML=`<div class="need"><p>Avant ce geste, prends le bon outil.</p><button class="pb" id="bServ2">Ouvrir la servante</button></div>`;return}
   const list=phase==='val'?P.vo:st.o;
+  const hw=$('hintW');if(hw)hw.innerHTML=helped?'':hintBtn();
   $('opts').innerHTML=(phase==='val'?`<p class="vq">${P.val.q}</p>`:'')+list.map((o,k)=>`<button class="opt" data-k="${k}">${o.t}</button>`).join('');
 }
 function pick(k){
@@ -1091,9 +1105,9 @@ function pick(k){
     phase='val';renderOpts();return;
   }
   if(o.r==='ok'){
-    if(!tried){pts+=10;firstTry++}
+    if(!tried){pts+=helped?5:10;firstTry+=helped?0.5:1}$('bHint')?.remove();
     $('opts').querySelectorAll('.opt').forEach(b=>b.disabled=true);btn.classList.add('right');
-    fb.className='fb show good';fb.innerHTML=`<strong>${st.tech?'Bonne réponse !':'Bon geste !'}</strong>${o.e}`;
+    fb.className='fb show good';fb.innerHTML=`<strong>${st.tech?'Bonne réponse !':'Bon geste !'}</strong>${o.e}${st.tech&&animKey(st.q)?`<button class="pb anb" data-anim="${animKey(st.q)}">▶ Voir l'animation en coupe</button>`:''}`;
     fx('OK !',false);sound(false);$('next').className='next show';
     $('next').textContent=i===STEPS.length-1?'Voir le bilan →':'Étape suivante →';
   }else{
@@ -1105,14 +1119,14 @@ function pick(k){
   hud();
 }
 function end(fired){
-  const note=Math.round(firstTry/STEPS.length*20);
+  eclStop();const nb=STEPS.length+(SHOP[sc.id]?1:0),note=Math.round((firstTry+shopOK)/nb*20);
   if(!fired){const key='atelier-best-'+sc.id+'-'+level,b=store.get(key);if(!b||note>b.note)store.set(key,{note,cost})}
   sendScore({prenom:player.first,nom:player.last,mission:sc.id,niveau:level,note:fired?0:note,points:pts,casse:cost,termine:!fired});
   menuMode=false;$('shot').hidden=true;setState({w:1,up:0},'standG');
   panel.innerHTML=`<div class="tag">${esc(sc.name)} · niveau ${level==='pro'?'Pro':'Débutant'}</div>
    <h2>${fired?'Le patron te convoque : trop de casse !':'Note : '+note+' / 20'}</h2>
    ${tfp?`<p class="ctx">Bloc ${sc.bloc} du TFP MA : <b>${esc(BLOCS[sc.bloc])}</b><br>Compétence travaillée : ${esc(sc.comp)}</p>`:''}
-   <p class="ctx">Bons gestes du premier coup : <b>${firstTry} / ${STEPS.length}</b><br>Points : <b>${pts}</b><br>Coût des casses pour le garage : <b>${cost.toLocaleString('fr-FR')} €</b></p>
+   <p class="ctx">${SHOP[sc.id]?`Magasin : <b>${esc(shopRes||'non fait')}</b><br>`:''}Bons gestes du premier coup : <b>${(firstTry+shopOK).toLocaleString('fr-FR')} / ${nb}</b>${hintsUsed?` (${hintsUsed} aide${hintsUsed>1?'s':''} du formateur)`:''}<br>Points : <b>${pts}</b><br>Coût des casses pour le garage : <b>${cost.toLocaleString('fr-FR')} €</b></p>
    <p class="ctx">${fired?'Tu as perdu tous tes jokers avant la fin. Relis les explications et recommence !':cost===0?'Aucune casse : le client repart en sécurité et le patron est content.':'Chaque euro de casse, c\'est le garage qui le paie. Recommence pour faire mieux !'}</p>
    <button class="next show" id="again">Recommencer cette intervention</button>
    <button class="pb" id="bRank">Voir le classement</button>
@@ -1122,6 +1136,11 @@ function end(fired){
 panel.addEventListener('click',e=>{
   if(e.target.closest('#bServ,#bServ2'))return servante();
   if(e.target.closest('#bOrdi'))return ordi();
+  if(e.target.closest('#bHint'))return askHint();
+  const sh=e.target.closest('[data-shop]');if(sh&&!sh.disabled){const k=+sh.dataset.shop;shopSel.has(k)?shopSel.delete(k):shopSel.add(k);return shop()}
+  if(e.target.closest('#shopGo'))return shopValidate();
+  const ec=e.target.closest('[data-ecl]');if(ec&&!ec.disabled)return eclTake(ec.dataset.ecl);
+  const an=e.target.closest('[data-anim]');if(an)return animOpen(an.dataset.anim);
   const o=e.target.closest('.opt');if(o&&!o.disabled)return pick(+o.dataset.k);
   const c=e.target.closest('.card');if(c){if(!savePlayer())return;return start(c.dataset.s)}
   if(e.target.closest('#bRank')){savePlayer(true);return ranking()}
@@ -1132,12 +1151,401 @@ panel.addEventListener('click',e=>{
   if(e.target.closest('#tfpOut')){tfp=false;blocF=0;store.set('atelier-tfp',false);return menu()}
   const bb=e.target.closest('[data-b]');if(bb){blocF=+bb.dataset.b;return menu()}
   const l=e.target.closest('.lv');if(l){level=l.dataset.l;store.set('atelier-level',level);return menu()}
+  if(e.target.closest('#next')&&!STEPS.started){STEPS.started=true;return show()}
   if(e.target.closest('#next')){i++;return i<STEPS.length?show():end(false)}
   if(e.target.closest('#again'))return start(sc.id);
   if(e.target.closest('#back'))return menu();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
 try{if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js')}catch(e){}
+
+/* ===================== FORMATEUR, BOUTIQUE, VUE ÉCLATÉE, ANIMATIONS ===================== */
+/* --- 1. Le formateur (aide si besoin) --- */
+const HINT_TAG=[
+ [/^(Sécurité|EPI)$/,"Sécurité d'abord : la tienne, celle des collègues, puis celle du véhicule."],
+ [/^Préparation$/,"Pense à ce qui est plus facile et plus sûr à faire avant de lever ou de démonter."],
+ [/^Levage$/,"Le constructeur indique où lever : cherche les points prévus pour ça."],
+ [/^Contrôle$/,"Un contrôle, ça se mesure et ça se compare à une valeur de la doc. Et si quelque chose cloche, on cherche la cause."],
+ [/^(Contrôle final|Restitution|Fin|Remise en service|Fin de purge)$/,"Avant de rendre la voiture, demande-toi : est-ce que tout fonctionne et est-ce que c'est sûr pour le client ?"],
+ [/^(Pièces|Produit|Kit neuf|Disque neuf)$/,"On prend ce qu'indiquent l'OR et la doc constructeur, pas « à peu près »."],
+ [/^(Remontage|Roue|Bouchon|Tension|Cosses|Filtre)$/,"Serrage, joint, tension : tout se fait avec la méthode et les valeurs du constructeur."],
+ [/^(Environnement|Déchets|Récupération|Incident)$/,"Chaque produit a sa filière de récupération à l'atelier, et certains produits attaquent la peinture."],
+ [/^(Débranchement|Branchement|Outillage)$/,"Pense au court-circuit : la clé qui touche la carrosserie, c'est la masse."],
+ [/^(Calage|Piges)$/,"Le calage se fait sur les repères et avec les piges de la méthode, jamais « à l'œil »."],
+ [/^Documentation$/,"Les valeurs ne s'inventent pas : elles viennent de la doc."],
+ [/^Ordre$/,"Pense à la longueur des canalisations depuis le maître-cylindre."],
+ [/.*/,"Prends le geste qui ne force rien et qui ne crée pas un nouveau problème. Dans le doute : la méthode constructeur."]];
+const HINT_MAX_PRO=2;let hintsUsed=0,helped=false;
+const FORMA_SVG=`<svg viewBox="0 0 48 48" width="44" height="44" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#2a2e34" stroke="#f0892b" stroke-width="2"/><circle cx="24" cy="19" r="8" fill="#e0b48f"/><path d="M15 16c1-6 17-6 18 0l-2 1c-3-3-11-3-14 0z" fill="#3b2a1e"/><path d="M10 40c2-9 26-9 28 0" fill="#5b6068"/><path d="M19 32l5 5 5-5" fill="none" stroke="#f0892b" stroke-width="3"/></svg>`;
+function hintBtn(){const st=STEPS[i];if(st.eclate||phase!=='choice')return '';
+  const left=level==='pro'?HINT_MAX_PRO-hintsUsed:9;
+  return `<button class="hintb" id="bHint"${left<=0?' disabled':''}>${FORMA_SVG}<span><b>Demander au formateur</b><small>${level==='pro'?`Aides restantes : ${Math.max(0,left)} · `:''}l'étape ne rapporte alors que la moitié des points</small></span></button>`}
+function askHint(){
+  const st=STEPS[i];if(helped||phase!=='choice')return;if(level==='pro'&&hintsUsed>=HINT_MAX_PRO)return;
+  helped=true;hintsUsed++;
+  const txt=st.tech?"Reprends ton cours de techno : élimine d'abord ce qui ne tient pas debout.":HINT_TAG.find(([re])=>re.test(st.tag))[1];
+  const btns=[...$('opts').querySelectorAll('.opt')],wrong=btns.map((b,k)=>({b,o:st.o[k]})).filter(x=>x.o.r!=='ok'&&!x.b.disabled);
+  let barre='';if(wrong.length>1){const w=wrong.find(x=>x.o.r==='ko')||wrong[0];w.b.disabled=true;w.b.classList.add('barre');barre=' Et j\'ai barré une réponse qui ne va pas.'}
+  const h=$('fhint');h.className='fb show hint';h.innerHTML=`<strong>${FORMA_SVG} Jonathan, ton formateur :</strong>« ${txt} »${barre}`;
+  const hb=$('bHint');if(hb)hb.remove();
+}
+
+/* --- 2. Boutique de pièces (prix fictifs, pour le jeu) --- */
+const SHOP={
+ freins:[{n:'Paire de disques de frein AV',p:78,k:'req',d:'Disques avant, toujours par paire.'},{n:'Jeu de plaquettes AV',p:42,k:'req',d:'Les 4 plaquettes de l\'essieu avant.'},
+  {n:'Jeu de plaquettes AR',p:38,k:'no',d:'Pour l\'essieu arrière.'},{n:'Kit de mâchoires AR',p:55,k:'no',d:'Freins à tambour arrière.'},
+  {n:'Flexibles de frein AV',p:28,k:'opt',d:'Seulement s\'ils sont abîmés au contrôle.',why:'Seulement s\'ils sont abîmés : à proposer au client après contrôle.'},
+  {n:'Filtre à huile',p:12,k:'no',d:'Pour la vidange.'},{n:'Liquide de refroidissement 5 L',p:25,k:'no',d:'Circuit de refroidissement.'}],
+ vidange:[{n:'Huile moteur à la norme constructeur (quantité de la doc)',p:55,k:'req',d:'Norme et quantité : sur l\'OR et dans la doc.'},{n:'Filtre à huile',p:12,k:'req',d:'Changé à chaque vidange.'},{n:'Joint de bouchon de vidange',p:2,k:'req',d:'Neuf à chaque remontage.'},
+  {n:'Filtre à gazole',p:30,k:'no',d:'Moteur diesel.',why:'La 208 de l\'atelier est un moteur essence PureTech : pas de filtre à gazole.'},{n:'Filtre à air',p:18,k:'opt',d:'Selon le plan d\'entretien.',why:'Selon le plan d\'entretien du véhicule : pas obligatoire pour une vidange.'},
+  {n:'Liquide de frein 1 L',p:15,k:'no',d:'Circuit de freinage.'},{n:'Jeu de 3 bougies',p:36,k:'no',d:'Allumage.'}],
+ batterie:[{n:'Batterie AGM Start & Stop aux caractéristiques d\'origine (Ah, A EN)',p:190,k:'req',d:'Même technologie et mêmes valeurs que l\'origine.'},
+  {n:'Batterie plomb classique de même taille',p:95,k:'ko',d:'Moins chère.',why:'Sur un véhicule Start & Stop, il faut la même technologie (AGM ici) : une batterie classique ne tient pas les démarrages répétés.'},
+  {n:'Alternateur',p:240,k:'no',d:'Charge la batterie.'},{n:'Démarreur',p:210,k:'no',d:'Lance le moteur.'},{n:'Graisse de protection des bornes',p:6,k:'opt',d:'Protège les bornes.',why:'Facultatif : petit plus pour protéger les bornes.'}],
+ tambour:[{n:'Kit de mâchoires AR (essieu complet)',p:55,k:'req',d:'Les 2 roues de l\'essieu.'},
+  {n:'Kit de ressorts et accessoires',p:18,k:'opt',d:'Selon l\'état.',why:'Selon l\'état des ressorts : souvent conseillé, pas obligatoire.'},{n:'Paire de cylindres de roue',p:35,k:'opt',d:'Si fuite ou grippage.',why:'Seulement si fuite ou grippage au contrôle.'},
+  {n:'Paire de tambours AR',p:80,k:'opt',d:'Selon la mesure du diamètre.',why:'Seulement si le diamètre dépasse la cote maxi.'},
+  {n:'Paire de disques AR',p:70,k:'no',d:'Freins à disque arrière.',why:'Cette 208 a des tambours à l\'arrière : pas de disques AR.'},{n:'Jeu de plaquettes AV',p:42,k:'no',d:'Essieu avant.'}],
+ purge:[{n:'Liquide de frein DOT 4 (norme du bocal) 1 L',p:15,k:'req',d:'Norme indiquée sur le bouchon et dans la doc.'},
+  {n:'Liquide DOT 5 silicone',p:22,k:'ko',d:'Silicone.',why:'Le DOT 5 silicone ne se mélange pas au DOT 4 : interdit sur ce circuit.'},
+  {n:'Liquide de refroidissement 5 L',p:25,k:'no',d:'Refroidissement.'},{n:'Huile de boîte de vitesses',p:30,k:'no',d:'Boîte de vitesses.'},{n:'Lave-glace 5 L',p:6,k:'no',d:'Lave-glace.'}],
+ distrib:[{n:'Kit de distribution (courroie + galet tendeur)',p:95,k:'req',d:'Courroie et galet(s) changés ensemble.'},
+  {n:'Pompe à eau',p:45,k:'opt',d:'Souvent changée avec le kit.',why:'Souvent remplacée avec la courroie : à proposer selon la préconisation.'},{n:'Liquide de refroidissement 5 L',p:25,k:'opt',d:'Si la pompe à eau est changée.',why:'Nécessaire seulement si le circuit est vidangé (pompe à eau).'},
+  {n:'Kit chaîne de distribution',p:120,k:'ko',d:'Chaîne.',why:'Le moteur TU a une courroie de distribution, pas une chaîne.'},
+  {n:'Joint de culasse',p:60,k:'no',d:'Culasse.'},{n:'Jeu de 4 bougies',p:40,k:'no',d:'Allumage.'}]};
+let shopOrd=[],shopSel=new Set(),shopDone=false,shopOK=0,shopRes='';
+const SHOP_PEN=60; /* commande en urgence + véhicule immobilisé (fictif) */
+function shopBudget(id){return Math.ceil(SHOP[id].filter(x=>x.k==='req').reduce((a,x)=>a+x.p,0)*1.4/5)*5}
+function shop(){
+  const L=SHOP[sc.id];if(!L){shopDone=true;return show()}
+  shopSel=shopSel||new Set();const tot=[...shopSel].reduce((a,k)=>a+L[k].p,0),bud=shopBudget(sc.id);
+  $('shot').hidden=true;setState({w:1,up:0,hood:sc.id==='distrib'||sc.id==='vidange'||sc.id==='batterie'?1:0},'standG');
+  $('tag').textContent='Magasin de pièces';$('q').textContent='Commande les pièces de l\'intervention';
+  $('ctx').textContent=`Budget du devis : ${bud} € (prix fictifs, pour le jeu). Commande ce qu'il faut, sans pièce inutile. Il manque une pièce ? Commande en urgence et voiture immobilisée.`;
+  if(shopOrd.length!==L.length)shopOrd=L.map((x,k)=>k).sort(()=>Math.random()-.5);
+  $('opts').innerHTML=shopOrd.map(k=>[L[k],k]).map(([x,k])=>`<button class="opt shopi${shopSel.has(k)?' on':''}" data-shop="${k}"><span>${shopSel.has(k)?'☑':'☐'} ${esc(x.n)}${level==='pro'?'':`<small>${esc(x.d)}</small>`}</span><b>${x.p} €</b></button>`).join('')
+   +`<p class="chip shopt${tot>bud?' over':''}">Panier : ${tot} € / budget ${bud} €</p><button class="next show" id="shopGo">Valider la commande</button>`;
+  $('fb').className='fb';$('next').className='next';$('fhint').className='fb';$('hintW').innerHTML='';hud();
+}
+function shopValidate(){
+  const L=SHOP[sc.id],bad=[],info=[];let lost=0;
+  L.forEach((x,k)=>{const s=shopSel.has(k);
+    if(x.k==='req'&&!s){bad.push(`Il manque : <b>${esc(x.n)}</b> (commande en urgence, voiture immobilisée : ${SHOP_PEN} €).`);lost+=SHOP_PEN}
+    if((x.k==='no'||x.k==='ko')&&s){bad.push(`Inutile ici : <b>${esc(x.n)}</b>${x.why?' — '+esc(x.why):''} (${x.p} € perdus)`);lost+=x.p}
+    if(x.k==='opt')info.push(`<b>${esc(x.n)}</b> : ${esc(x.why||x.d)}`)});
+  const ok=!bad.length;shopOK=ok?1:0;cost+=lost;if(ok){pts+=10;fx('OK !',false);sound(false)}else{fx('COMMANDE !',true);sound(true)}
+  shopRes=ok?'Commande parfaite':'Commande à revoir ('+lost+' € perdus)';
+  $('opts').querySelectorAll('button').forEach(b=>b.disabled=true);$('shopGo')?.remove();
+  const fb=$('fb');fb.className='fb show '+(ok?'good':'bad');
+  fb.innerHTML=`<strong>${ok?'Bonne commande !':'Commande à revoir'}</strong>${bad.join('<br>')}${info.length?`<br><span class="small">À savoir : ${info.join(' · ')}</span>`:''}`;
+  $('next').className='next show';$('next').textContent='Commencer l\'intervention →';shopDone=true;hud();
+}
+
+/* --- 3. Vue éclatée 3D : toucher les pièces dans le bon ordre --- */
+const ECL={
+ freins:{after:'Levage',title:'Dépose : roue, étrier, plaquettes, support, disque',cam:[0.55,0.3,1.25],tg:[0.02,0,0.05],parts:[
+  {id:'roue',n:'Roue',need:[],dir:[0,0,1],d:0.9},{id:'etrier',n:'Étrier (vis de guide)',need:['roue'],dir:[0.9,0.4,0.5],d:0.45},
+  {id:'pext',n:'Plaquette extérieure',need:['etrier'],dir:[1,0,0.5],d:0.35},{id:'pint',n:'Plaquette intérieure',need:['etrier'],dir:[1,0,-0.4],d:0.35},
+  {id:'chape',n:'Support d\'étrier (chape)',need:['pext','pint'],dir:[1,-0.2,0],d:0.4},{id:'vis',n:'Vis de maintien du disque',need:['chape'],dir:[0,0,1],d:0.6},
+  {id:'disque',n:'Disque',need:['chape','vis'],dir:[0,0,1],d:0.5}]},
+ tambour:{after:'Démontage',title:'Roue et tambour déjà déposés : ressorts, câble, mâchoires',cam:[0.1,0.12,0.62],tg:[0,0,0],parts:[
+  {id:'rappel',n:'Ressorts de rappel',need:[],dir:[0,0,1],d:0.5},{id:'maintien',n:'Ressorts de maintien (coupelles)',need:[],dir:[0,0,1],d:0.6},
+  {id:'cable',n:'Câble de frein à main (sur le levier)',need:['maintien'],dir:[0.4,-1,0.3],d:0.4},{id:'mach',n:'Mâchoires et biellette',need:['rappel','cable'],dir:[0,0,1],d:0.45}]},
+ distrib:{after:'Accès',title:'Accès à la distribution du moteur TU',cam:[1.05,0.45,1.5],tg:[0.22,0,0],parts:[
+  {id:'roue',n:'Roue avant droite',need:[],dir:[1,0,0.2],d:0.7},{id:'pareboue',n:'Pare-boue',need:['roue'],dir:[1,-0.4,0.3],d:0.5},
+  {id:'cacc',n:'Courroie d\'accessoires',need:['pareboue'],dir:[0,0,1],d:0.5},{id:'poulie',n:'Poulie d\'accessoires (vilebrequin)',need:['cacc'],dir:[0,0,1],d:0.6},
+  {id:'support',n:'Support moteur (moteur soutenu)',need:[],dir:[0,1,0.2],d:0.5},{id:'csup',n:'Carter de distribution supérieur',need:['support'],dir:[0,0.5,1],d:0.5},
+  {id:'cinf',n:'Carter de distribution inférieur',need:['poulie','csup'],dir:[0,-0.5,1],d:0.5}]}};
+let E=null;
+function eclBuild(id){
+  const T=THREE,G=()=>new T.Group(),V=(x,y,z)=>new T.Vector3(x,y,z);
+  const std=(c,m,r,o={})=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r,...o});
+  const MAT={acier:()=>std(0xc2c6cb,0.95,0.3),disque:()=>std(0xa9abae,0.9,0.32),fonte:()=>std(0x6e6a66,0.6,0.75),rouille:()=>std(0x5a3f30,0.4,0.85),
+    pneu:()=>std(0x1b1b1c,0,0.92),jante:()=>std(0xc9cdd2,0.95,0.22),garni:()=>std(0x4b4139,0.05,1),noir:()=>std(0x1f2023,0.1,0.55),
+    caout:()=>std(0x141414,0,0.85),alu:()=>std(0xa7abb0,0.75,0.5),zinc:()=>std(0xd4cfa0,0.85,0.35),peint:()=>std(0x2d2f33,0.4,0.6),
+    jaune:()=>std(0xd8c25a,0.7,0.35),laiton:()=>std(0xb89a5a,0.9,0.3)};
+  const mesh=(g,m)=>new T.Mesh(g,m);
+  /* tour (axe Y) ; on fait pivoter le groupe pour avoir l'axe Z */
+  const lathe=(pts,m,seg=64)=>{const x=mesh(new T.LatheGeometry(pts.map(([r,y])=>new T.Vector2(r,y)),seg),m);x.material.side=T.DoubleSide;return x};
+  const axZ=(...xs)=>{const g=G();xs.forEach(x=>g.add(x));g.rotation.x=Math.PI/2;const o=G();o.add(g);return o};
+  const rbox=(w,h,d,m,b=0.004)=>{const s=new T.Shape();s.moveTo(-w/2+b,-h/2+b);s.lineTo(w/2-b,-h/2+b);s.lineTo(w/2-b,h/2-b);s.lineTo(-w/2+b,h/2-b);s.closePath();
+    const g=new T.ExtrudeGeometry(s,{depth:Math.max(0.001,d-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelSegments:2});g.translate(0,0,-(d-2*b)/2);return mesh(g,m)};
+  const ext=(pts,depth,m,b=0.002,holes=[])=>{const s=new T.Shape(pts.map(([x,y])=>new T.Vector2(x,y)));holes.forEach(([x,y,r])=>{const h=new T.Path();h.absarc(x,y,r,0,Math.PI*2,true);s.holes.push(h)});
+    const g=new T.ExtrudeGeometry(s,{depth:Math.max(0.001,depth-2*b),bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:2,curveSegments:24});g.translate(0,0,-(depth-2*b)/2);return mesh(g,m)};
+  const cylZ=(r,h,m,seg=40)=>{const x=mesh(new T.CylinderGeometry(r,r,h,seg),m);x.rotation.x=Math.PI/2;return x};
+  const hex=(r,h,m)=>cylZ(r,h,m,6);
+  const sector=(r1,r2,a1,a2,th,m,b=0.0015)=>{const s=[];const n=24;for(let k=0;k<=n;k++){const a=a1+(a2-a1)*k/n;s.push([Math.cos(a)*r2,Math.sin(a)*r2])}for(let k=n;k>=0;k--){const a=a1+(a2-a1)*k/n;s.push([Math.cos(a)*r1,Math.sin(a)*r1])}return ext(s,th,m,b)};
+  const gearPts=(r,n,dep)=>{const p=[];for(let k=0;k<n;k++){const a=k/n*Math.PI*2,da=Math.PI*2/n;[[0,r-dep],[0.18,r],[0.5,r],[0.68,r-dep]].forEach(([f,rr])=>p.push([Math.cos(a+f*da)*rr,Math.sin(a+f*da)*rr]))}return p};
+  const ressort=(x1,x2,y,z,rc,turns,m,rf=0.0014)=>{class H extends T.Curve{getPoint(t){const a=t*turns*Math.PI*2;return V(x1+(x2-x1)*t,y+Math.cos(a)*rc,z+Math.sin(a)*rc)}}
+    return mesh(new T.TubeGeometry(new H(),turns*16,rf,6,false),m)};
+  const tube=(pts,r,m,closed=false,sz=1)=>{const g=new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p=>V(...p)),closed,'catmullrom',0.15),closed?200:40,r,10,closed);if(sz!==1)g.scale(1,1,sz);return mesh(g,m)};
+  const roue=()=>{ /* pneu + jante 5 branches + écrous, axe Y puis mis sur Z */
+    const g=G();const tire=lathe([[0.19,-0.088],[0.255,-0.092],[0.285,-0.082],[0.299,-0.055],[0.302,0],[0.299,0.055],[0.285,0.082],[0.255,0.092],[0.19,0.088]],MAT.pneu(),80);g.add(tire);
+    for(let k=-2;k<=2;k++){const t=mesh(new T.TorusGeometry(0.3025,0.003,6,80),std(0x0d0d0d,0,1));t.rotation.x=Math.PI/2;t.position.y=k*0.018;g.add(t)}
+    const jm=MAT.jante();g.add(lathe([[0.188,-0.085],[0.192,-0.078],[0.182,-0.07],[0.178,0.03],[0.19,0.06],[0.194,0.07]],jm,64));
+    const face=lathe([[0.06,0.05],[0.052,0.062],[0.03,0.064],[0,0.064]],jm,48);g.add(face);
+    for(let k=0;k<5;k++){const a=k/5*Math.PI*2,s=mesh(new T.BoxGeometry(0.13,0.022,0.032),jm);s.position.set(Math.cos(a)*0.115,0.055,Math.sin(a)*0.115);s.rotation.y=-a;s.rotation.z=0.12;g.add(s)}
+    for(let k=0;k<4;k++){const a=k/4*Math.PI*2+0.4,n=mesh(new T.CylinderGeometry(0.0095,0.0095,0.014,6),MAT.acier());n.position.set(Math.cos(a)*0.05,0.07,Math.sin(a)*0.05);g.add(n)}
+    const cap=lathe([[0.02,0.064],[0.018,0.072],[0,0.074]],MAT.noir(),24);g.add(cap);return g};
+  const P={},fixed=G();const add=(k,o,...xs)=>{const g=G();xs.forEach(x=>g.add(x));g.position.set(...o);P[k]=g;return g};
+  if(id==='freins'){
+    /* pivot + moyeu (fixes) */
+    const pivot=ext([[-0.05,-0.16],[0.06,-0.17],[0.11,-0.08],[0.09,0.06],[0.05,0.17],[-0.04,0.16],[-0.09,0.05],[-0.08,-0.08]],0.04,MAT.fonte(),0.006);pivot.position.z=-0.06;fixed.add(pivot);
+    const hub=axZ(lathe([[0.03,-0.03],[0.06,-0.03],[0.062,-0.005],[0.078,-0.002],[0.078,0.012],[0.035,0.014],[0.03,0.03]],MAT.rouille(),48));hub.position.z=0.0;fixed.add(hub);
+    for(let k=0;k<4;k++){const a=k/4*Math.PI*2+0.4,s=cylZ(0.0065,0.09,MAT.zinc(),12);s.position.set(Math.cos(a)*0.05,Math.sin(a)*0.05,0.06);fixed.add(s)}
+    /* disque ventilé */
+    const dm=MAT.disque(),cm=MAT.fonte();const dg=G();
+    [[-0.012,-0.005],[0.005,0.012]].forEach(([a,b])=>dg.add(lathe([[0.092,a],[0.145,a],[0.145,b],[0.092,b],[0.092,a]],dm,96)));
+    for(let k=0;k<36;k++){const a=k/36*Math.PI*2,v=mesh(new T.BoxGeometry(0.05,0.01,0.004),cm);v.position.set(Math.cos(a)*0.118,0,Math.sin(a)*0.118);v.rotation.y=-a+0.25;dg.add(v)}
+    dg.add(lathe([[0.093,0.004],[0.082,0.008],[0.079,0.042],[0.074,0.047],[0.032,0.047],[0.032,0.042]],cm,64));
+    const disque=axZ(dg);P.disque=add('disque',[0,0,0.04],disque);
+    add('vis',[0.03,-0.03,0.089],cylZ(0.0085,0.006,MAT.acier(),24),Object.assign(cylZ(0.004,0.007,MAT.noir(),6),{}));
+    /* support d'étrier (chape) */
+    const chm=MAT.peint();const ch=G();
+    const base=rbox(0.03,0.24,0.025,chm,0.004);base.position.set(0.2,0,-0.008);ch.add(base);
+    [-1,1].forEach(s=>{const a=rbox(0.026,0.022,0.1,chm,0.004);a.position.set(0.168,s*0.085,0.035);ch.add(a);const b2=rbox(0.03,0.03,0.02,chm,0.004);b2.position.set(0.19,s*0.085,-0.008);ch.add(b2);
+      const bolt=hex(0.009,0.012,MAT.acier());bolt.position.set(0.2,s*0.1,-0.025);ch.add(bolt)});
+    add('chape',[0,0,0],ch);
+    /* plaquettes : support acier + garniture */
+    const pad=(zb,zf,flip)=>{const g=G();const bp=sector(0.088,0.148,-0.5,0.5,0.005,MAT.acier());bp.position.z=zb;g.add(bp);const fr=sector(0.093,0.143,-0.44,0.44,0.01,MAT.garni());fr.position.z=zf;g.add(fr);
+      const clip=rbox(0.008,0.02,0.012,MAT.acier(),0.001);clip.position.set(0.15,0.075,zb);g.add(clip);return g};
+    add('pint',[0,0,0],pad(0.010,0.018));add('pext',[0,0,0],pad(0.07,0.062));
+    /* étrier flottant en fonte (forme en C) */
+    const sh=[[-0.032,0.098],[0.006,0.098],[0.006,0.152],[0.074,0.152],[0.074,0.108],[0.09,0.108],[0.09,0.186],[-0.032,0.186]];
+    const s=new T.Shape(sh.map(([x,y])=>new T.Vector2(x,y)));const eg=new T.ExtrudeGeometry(s,{depth:0.12,bevelEnabled:true,bevelThickness:0.008,bevelSize:0.006,bevelSegments:3});eg.translate(0,0,-0.06);
+    eg.applyMatrix4(new T.Matrix4().makeBasis(V(0,0,1),V(1,0,0),V(0,1,0)));const cal=mesh(eg,std(0x55585c,0.55,0.62));
+    const pist=cylZ(0.03,0.03,std(0x6a6d71,0.6,0.6),40);pist.position.set(0.135,0,-0.045);const purge=cylZ(0.004,0.022,MAT.laiton(),8);purge.rotation.set(0,0,0);purge.position.set(0.17,0.03,-0.05);
+    const purgeCap=mesh(new T.CylinderGeometry(0.0055,0.0055,0.008,12),std(0x1a5fb4,0,0.5));purgeCap.position.set(0.17,0.042,-0.05);
+    const guides=[-1,1].map(s=>{const b=hex(0.0085,0.014,MAT.acier());b.position.set(0.2,s*0.055,-0.028);return b});
+    const flex=tube([[0.16,0.02,-0.06],[0.18,0.06,-0.1],[0.22,0.12,-0.12]],0.0055,MAT.caout());
+    add('etrier',[0,0,0],cal,pist,purge,purgeCap,...guides,flex);
+    add('roue',[0,0,0.17],axZ(roue()));
+  }else if(id==='tambour'){
+    fixed.add(axZ(lathe([[0,-0.004],[0.15,-0.004],[0.162,0.006],[0.166,0.018],[0.17,0.02]],std(0x2b2d30,0.55,0.55),64)));
+    const hub=axZ(lathe([[0.02,0],[0.045,0],[0.045,0.05],[0.02,0.05]],MAT.rouille(),40));fixed.add(hub);
+    const cyl=mesh(new T.CylinderGeometry(0.016,0.016,0.075,24),MAT.alu());cyl.rotation.z=Math.PI/2;cyl.position.set(0,0.125,0.03);fixed.add(cyl);
+    [-1,1].forEach(s=>{const b=mesh(new T.CylinderGeometry(0.012,0.016,0.012,16),MAT.caout());b.rotation.z=Math.PI/2;b.position.set(s*0.043,0.125,0.03);fixed.add(b)});
+    const bl=mesh(new T.CylinderGeometry(0.004,0.004,0.02,8),MAT.laiton());bl.position.set(0.015,0.14,0.04);fixed.add(bl);
+    const apui=rbox(0.05,0.025,0.03,MAT.fonte(),0.004);apui.position.set(0,-0.13,0.03);fixed.add(apui);
+    const shoe=(a1,a2)=>{const g=G();const th=(a)=>a+Math.PI/2;
+      const tbl=mesh(new T.CylinderGeometry(0.11,0.11,0.035,40,1,true,th(a1),a2-a1),std(0x8e9297,0.8,0.45,{side:T.DoubleSide}));tbl.rotation.x=Math.PI/2;tbl.position.z=0.03;g.add(tbl);
+      const gl=mesh(new T.CylinderGeometry(0.119,0.119,0.033,40,1,true,th(a1+0.12),a2-a1-0.24),std(0x4b4139,0.05,1,{side:T.DoubleSide}));gl.rotation.x=Math.PI/2;gl.position.z=0.03;g.add(gl);
+      const gl2=mesh(new T.CylinderGeometry(0.111,0.111,0.033,40,1,true,th(a1+0.12),a2-a1-0.24),std(0x4b4139,0.05,1,{side:T.DoubleSide}));gl2.rotation.x=Math.PI/2;gl2.position.z=0.03;g.add(gl2);
+      const web=sector(0.075,0.11,a1,a2,0.004,std(0x8e9297,0.8,0.45),0.0008);web.position.z=0.03;g.add(web);return g};
+    const bi=rbox(0.15,0.01,0.008,MAT.acier(),0.002);bi.position.set(0,0.085,0.036);const molette=ext(gearPts(0.011,14,0.003),0.006,MAT.laiton(),0);molette.rotation.y=Math.PI/2;molette.position.set(0.035,0.085,0.036);
+    add('mach',[0,0,0],shoe(-1.25,1.25),shoe(Math.PI-1.25,Math.PI+1.25),bi,molette);
+    const sm=std(0xc9b34a,0.75,0.35);add('rappel',[0,0,0],ressort(-0.075,0.075,0.1,0.034,0.0055,16,sm),ressort(-0.08,0.08,-0.112,0.034,0.0055,17,sm));
+    const tige=x=>{const g=G();const p=cylZ(0.002,0.05,MAT.acier(),8);p.position.set(x,0,0.025);const c=G();c.add(lathe([[0.002,0],[0.012,0.002],[0.012,0.006]],MAT.zinc(),24));c.rotation.x=Math.PI/2;c.position.set(x,0,0.05);
+      const r=ressort(0,0.016,0,0,0.007,5,MAT.acier(),0.0012);r.rotation.y=-Math.PI/2;r.position.set(x,0,0.035);g.add(p,c,r);return g};
+    add('maintien',[0,0,0],tige(0.08),tige(-0.08));
+    const lev=rbox(0.012,0.16,0.004,MAT.acier(),0.0015);lev.position.set(0.085,-0.02,0.042);
+    add('cable',[0,0,0],tube([[0.088,-0.1,0.042],[0.12,-0.15,0.03],[0.2,-0.22,0.0],[0.28,-0.3,-0.05]],0.0035,std(0x222222,0.6,0.5)),lev,Object.assign(cylZ(0.006,0.01,MAT.acier(),12),{}));
+    P.cable.children[2].position.set(0.088,-0.1,0.042);
+  }else{
+    const am=MAT.alu();
+    const blk=rbox(0.62,0.5,0.4,am,0.015);blk.position.set(0,0,-0.22);fixed.add(blk);
+    for(let k=0;k<6;k++){const n=rbox(0.012,0.46,0.02,am,0.003);n.position.set(-0.27+k*0.09,0,-0.015);fixed.add(n)}
+    const cul=rbox(0.62,0.16,0.4,am,0.012);cul.position.set(0,0.33,-0.22);fixed.add(cul);
+    const cc=rbox(0.6,0.08,0.36,MAT.noir(),0.02);cc.position.set(0,0.45,-0.22);fixed.add(cc);
+    const tp=(r,n)=>{const g=G();const e=ext(gearPts(r,n,0.004),0.028,std(0x9a8a6a,0.85,0.4),0.001,[[0,0,r*0.25]]);g.add(e);const f=cylZ(r+0.004,0.003,MAT.acier(),48);f.position.z=0.016;g.add(f);return g};
+    const aac=tp(0.068,42);aac.position.set(0.12,0.31,0.0);const vil=tp(0.034,21);vil.position.set(0,-0.16,0.0);
+    const pe=G();pe.add(axZ(lathe([[0.015,-0.014],[0.045,-0.014],[0.045,0.014],[0.015,0.014]],MAT.acier(),48)));pe.position.set(-0.13,0.05,0.0);
+    const gt=G();gt.add(axZ(lathe([[0.01,-0.015],[0.03,-0.015],[0.031,0],[0.03,0.015],[0.01,0.015]],std(0xe3e5e8,0.9,0.25),40)));const ecc=ext([[-0.03,-0.03],[0.03,-0.03],[0.04,0.02],[-0.02,0.04]],0.006,MAT.acier(),0.001);ecc.position.z=-0.02;gt.add(ecc);gt.position.set(0.12,0.1,0.0);
+    fixed.add(aac,vil,pe,gt);
+    fixed.add(tube([[0.12,0.382,0],[0.19,0.335,0],[0.15,0.13,0],[0.05,-0.12,0],[0,-0.198,0],[-0.04,-0.17,0],[-0.17,0.04,0],[-0.14,0.09,0],[0.04,0.35,0]],0.0045,MAT.caout(),true,3.2));
+    const alt=G();alt.add(axZ(lathe([[0.05,-0.08],[0.055,-0.07],[0.055,0.03],[0.02,0.04]],MAT.alu(),40)));const ap=G();ap.add(axZ(lathe([[0.01,0.0],[0.027,0],[0.029,0.004],[0.027,0.008],[0.029,0.012],[0.027,0.016],[0.01,0.016]],MAT.acier(),40)));ap.position.z=0.12;alt.add(ap);alt.position.set(0.22,-0.02,0.0);fixed.add(alt);
+    /* carters plastique noirs */
+    const cm=std(0x18191b,0.05,0.7);
+    const csup=ext([[-0.12,0.06],[0.2,0.06],[0.22,0.12],[0.21,0.33],[0.17,0.4],[0.07,0.41],[0.02,0.37],[-0.12,0.2]],0.035,cm,0.006);csup.position.z=0.045;
+    [[0.0,0.1],[0.18,0.1],[0.12,0.39]].forEach(([x,y])=>{const v=hex(0.007,0.01,MAT.acier());v.position.set(x,y,0.07);csup.add(v)});
+    const cinf=ext([[-0.11,-0.12],[-0.06,-0.23],[0.06,-0.23],[0.12,-0.12],[0.14,0.06],[-0.1,0.06]],0.035,cm,0.006);cinf.position.z=0.045;
+    add('csup',[0,0,0],csup);add('cinf',[0,0,0],cinf);
+    /* support moteur alu + silentbloc */
+    const sup=ext([[-0.12,-0.03],[0.14,-0.03],[0.16,0.02],[0.12,0.05],[-0.1,0.05]],0.16,am,0.006,[[0.06,0.01,0.018]]);sup.rotation.x=Math.PI/2;sup.position.set(0.08,0.5,-0.1);
+    const sil=cylZ(0.035,0.07,MAT.caout(),32);sil.rotation.x=0;sil.position.set(0.28,0.52,-0.1);add('support',[0,0,0],sup,sil);
+    /* poulie d'accessoires (gorges poly-V) */
+    const pv=[[0.012,-0.018]];for(let k=0;k<=8;k++)pv.push([k%2?0.066:0.07,-0.018+k*0.0045]);pv.push([0.012,0.018]);
+    const poul=axZ(lathe(pv,std(0x3a3d41,0.7,0.45),64));add('poulie',[0,-0.16,0.1],poul);
+    add('cacc',[0,0,0],tube([[0,-0.231,0.1],[0.07,-0.17,0.1],[0.232,-0.05,0.1],[0.25,-0.02,0.1],[0.22,0.01,0.1],[0.08,-0.08,0.1],[-0.06,-0.11,0.1],[-0.07,-0.18,0.1]],0.004,MAT.caout(),true,4));
+    const rw=roue();rw.rotation.z=Math.PI/2;add('roue',[0.66,-0.25,0.05],rw);
+    const pb=mesh(new T.CylinderGeometry(0.34,0.34,0.26,40,1,true,Math.PI*0.9,Math.PI*1.1),std(0x16171a,0.05,0.8,{side:T.DoubleSide}));pb.rotation.z=Math.PI/2;add('pareboue',[0.48,-0.25,0.05],pb);
+  }
+  return {P,fixed};
+}
+function eclStart(){
+  const cfg=ECL[sc.id],T=THREE;E={cfg,removed:new Set(),err:0,done:false,ex:0,exT:0,yaw:0,pitch:0,anim:[],t:0};
+  $('shot').hidden=true;
+  const wrap=document.createElement('div');wrap.id='ecl';wrap.innerHTML=`<canvas aria-label="Vue éclatée 3D : touche les pièces dans l'ordre"></canvas><div class="eclbar"><button class="pb" id="eclEx">Éclater</button><span>Fais glisser pour tourner · touche une pièce</span></div>`;
+  view.appendChild(wrap);const cv=wrap.querySelector('canvas');
+  let r;try{r=new T.WebGLRenderer({canvas:cv,antialias:true})}catch(e){r=null}
+  E.r=r;const s=new T.Scene();s.background=new T.Color(0x2a2d32);E.s=s;
+  if(r){r.outputColorSpace=T.SRGBColorSpace;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.05;try{const pm=new T.PMREMGenerator(r);E.env=pm.fromScene(new RoomEnvironment(),0.04).texture;s.environment=E.env;pm.dispose()}catch(e){}}
+  s.add(new T.AmbientLight(0xffffff,0.25));const dl=new T.DirectionalLight(0xffffff,1.4);dl.position.set(1,2,3);s.add(dl);const d2=new T.DirectionalLight(0xffe8cc,0.5);d2.position.set(-2,1,-1);s.add(d2);
+  const cam=new T.PerspectiveCamera(42,1,0.02,20);E.cam=cam;const root=new T.Group();s.add(root);E.root=root;
+  const {P,fixed}=eclBuild(sc.id);root.add(fixed);E.P=P;
+  cfg.parts.forEach(p=>{const g=P[p.id];g.userData={id:p.id,base:g.position.clone(),dir:new T.Vector3(...p.dir).normalize(),d:p.d,off:0};g.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.userData.pid=p.id}});root.add(g)});
+  const size=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(r){r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(w,h,false)}cam.aspect=w/h;cam.updateProjectionMatrix()};E.size=size;size();
+  E.ro=new ResizeObserver(size);E.ro.observe(wrap);
+  let down=null;const rc=new T.Raycaster(),v2=new T.Vector2();
+  cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,yaw:E.yaw,pitch:E.pitch,m:0};cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-down.x,dy=e.clientY-down.y;down.m=Math.max(down.m,Math.abs(dx)+Math.abs(dy));E.yaw=down.yaw+dx*0.008;E.pitch=Math.max(-0.9,Math.min(0.9,down.pitch+dy*0.006))});
+  cv.addEventListener('pointerup',e=>{if(!down)return;const m=down.m;down=null;if(m>8)return;const b=cv.getBoundingClientRect();v2.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);rc.setFromCamera(v2,cam);
+    const hit=rc.intersectObjects(root.children,true).find(h=>h.object.userData.pid&&!E.removed.has(h.object.userData.pid));if(hit)eclTake(hit.object.userData.pid)});
+  wrap.querySelector('#eclEx').onclick=()=>{E.exT=E.exT?0:1;wrap.querySelector('#eclEx').textContent=E.exT?'Regrouper':'Éclater'};
+  let last=performance.now();const tick=now=>{if(!E||E.wrap!==wrap)return;const dt=Math.min(0.05,(now-last)/1000);last=now;E.t+=dt;eclFrame(dt);E.raf=requestAnimationFrame(tick)};E.wrap=wrap;E.raf=requestAnimationFrame(tick);
+  eclPanel();
+}
+function eclAvail(){return E.cfg.parts.filter(p=>!E.removed.has(p.id)&&p.need.every(n=>E.removed.has(n)))}
+function eclFrame(dt){
+  const T=THREE,cfg=E.cfg;E.ex+=(E.exT-E.ex)*Math.min(1,dt*4);
+  const tg=new T.Vector3(...cfg.tg),c0=new T.Vector3(...cfg.cam).sub(tg);const r0=c0.length(),rad=r0*Math.max(1,1.15/E.cam.aspect);const yaw0=Math.atan2(c0.x,c0.z),pit0=Math.asin(c0.y/r0);
+  const yw=yaw0+E.yaw,pt=Math.max(-1.3,Math.min(1.3,pit0+E.pitch));E.cam.position.set(tg.x+rad*Math.cos(pt)*Math.sin(yw),tg.y+rad*Math.sin(pt),tg.z+rad*Math.cos(pt)*Math.cos(yw));E.cam.lookAt(tg);
+  const av=new Set(eclAvail().map(p=>p.id)),glow=(Math.sin(E.t*5)+1)/2;
+  cfg.parts.forEach(p=>{const g=E.P[p.id],u=g.userData;if(u.gone)return;
+    if(u.leaving){u.off+=dt*2.4;g.scale.setScalar(Math.max(0.01,1-(u.off-u.lv0)*0.9));if(u.off-u.lv0>1.1){u.gone=true;g.visible=false}}
+    const o=(u.leaving?u.off:0)+E.ex*u.d*0.55;g.position.copy(u.base).addScaledVector(u.dir,o);
+    const hi=level!=='pro'&&av.has(p.id)&&!u.leaving,bad=u.flash>0;if(bad)u.flash-=dt;
+    g.traverse(m=>{if(m.isMesh&&m.material.emissive)m.material.emissive.setRGB(bad?0.7:hi?0.42*glow+0.04:0,bad?0.05:hi?0.3*glow+0.03:0,0)})});
+  if(E.r)E.r.render(E.s,E.cam);
+}
+function eclTake(id){
+  if(E.done)return;const p=E.cfg.parts.find(x=>x.id===id);if(!p||E.removed.has(id))return;
+  const miss=p.need.filter(n=>!E.removed.has(n));const fb=$('fb');
+  if(miss.length){E.err++;pts=Math.max(0,pts-3);E.P[id].userData.flash=0.6;sound(true);fx('BLOQUÉ !',true);
+    const names=miss.map(n=>E.cfg.parts.find(x=>x.id===n).n.toLowerCase());
+    fb.className='fb show bad';fb.innerHTML=`<strong>Bloqué : ${esc(p.n)}</strong>${level==='pro'?'Cette pièce ne peut pas encore sortir. Réfléchis à ce qui la tient.':'Il faut d\'abord déposer : '+esc(names.join(', '))+'.'}`;hud();return}
+  E.removed.add(id);const u=E.P[id].userData;u.leaving=true;u.lv0=u.off=0;sound(false);
+  fb.className='fb show good';fb.innerHTML=`<strong>Déposé : ${esc(p.n)}</strong>`;
+  if(E.removed.size===E.cfg.parts.length){E.done=true;if(!E.err){pts+=10;firstTry++}fx('OK !',false);
+    fb.innerHTML=`<strong>${E.err?'Dépose terminée':'Dépose parfaite !'}</strong>${E.err?`${E.err} erreur${E.err>1?'s':''} d'ordre : l'étape ne compte pas dans la note.`:'Tout est sorti dans le bon ordre.'} Ordre proposé pour le jeu : la méthode constructeur fait foi.`;
+    $('next').className='next show';$('next').textContent=i===STEPS.length-1?'Voir le bilan →':'Étape suivante →'}
+  eclPanel(true);hud();
+}
+function eclPanel(keepFb){
+  $('opts').innerHTML=`<p class="eclh">${level==='pro'?'Mode Pro : aucune pièce n\'est surlignée.':'Les pièces qu\'on peut déposer maintenant clignotent en jaune.'} Tu peux aussi toucher les boutons :</p>`+E.cfg.parts.map(p=>`<button class="opt ecli${E.removed.has(p.id)?' right':''}" data-ecl="${p.id}"${E.removed.has(p.id)||E.done?' disabled':''}>${E.removed.has(p.id)?'✓ ':'Déposer : '}${esc(p.n)}</button>`).join('');
+  if(!keepFb)$('fb').className='fb';
+}
+function eclStop(){if(!E)return;cancelAnimationFrame(E.raf);E.env?.dispose();E.ro?.disconnect();E.r?.dispose();E.s.traverse(o=>{o.geometry?.dispose();if(o.material)[].concat(o.material).forEach(m=>m.dispose())});E.wrap.remove();E=null}
+function insertEcl(steps){const cfg=ECL[sc.id];if(!cfg||!renderer)return steps;const k=steps.findIndex(s=>!s.tech&&s.tag===cfg.after);if(k<0)return steps;
+  const out=[...steps];out.splice(k+1,0,{eclate:true,tag:'Vue éclatée',q:'Dépose les pièces dans le bon ordre',ctx:cfg.title+'. Une pièce touchée trop tôt est bloquée : -3 points.',o:[],n:null});return out}
+
+/* --- 4. Animations en coupe pour la techno (schémas simplifiés) --- */
+const ANIM_MAP=[[/étrier flottant|ramène le piston/,'etrier'],[/circuits en X|tandem|circuit primaire/,'hydrau'],[/effet d'enroulement|inconvénient du frein à tambour/,'tambour'],
+ [/ordre l'huile circule|voyant d'huile/,'lubri'],[/6 éléments|12,15 V|10,6 V/,'batterie'],[/deux fois moins vite|21 dents/,'moteur'],[/interférence/,'interf'],
+ [/pompe à eau avec|courroie qui paraît/,'courroie'],[/vitesse double|distance d'arrêt/,'energie']];
+const animKey=q=>(ANIM_MAP.find(([re])=>re.test(q))||[])[1];
+const ANIM_T={etrier:'Étrier flottant en coupe',hydrau:'Maître-cylindre tandem et circuits en X',tambour:'Frein à tambour : effet d\'enroulement',lubri:'Circuit de lubrification',batterie:'Batterie 12 V : 6 éléments en série',
+ moteur:'Cycle 4 temps et distribution',interf:'Moteur à interférence : courroie cassée',courroie:'Distribution par courroie',energie:'Vitesse, énergie et distance d\'arrêt'};
+let AN=null;
+function animOpen(key){
+  modal(`<div class="wh"><b>▶ ${ANIM_T[key]}</b><button class="x" data-x>Fermer</button></div><canvas id="anCv" width="640" height="400" style="width:100%;height:auto;border-radius:10px;background:#101215"></canvas><p class="ctx" id="anCap"></p><p class="note">Animation simplifiée pour comprendre le principe. Les valeurs du véhicule sont dans la documentation constructeur.</p>`);
+  const cv=$('anCv'),g=cv.getContext('2d');const t0=performance.now();cancelAnimationFrame(AN);
+  const fr=()=>{if(!cv.isConnected||$('modal').hidden)return;const t=(performance.now()-t0)/1000;g.clearRect(0,0,640,400);g.save();const cap=ANIMS[key](g,t);g.restore();const c=$('anCap');if(c&&c.textContent!==cap)c.textContent=cap;AN=requestAnimationFrame(fr)};fr();
+}
+const OR='#f0892b',TX='#e9e6e1',MU='#9aa0a8',RD='#e04a3a',BL='#4aa3e0',GN='#4cbb6c';
+function lbl(g,t,x,y,c=TX,s=15,al='left'){g.fillStyle=c;g.font=`600 ${s}px Poppins,Arial,sans-serif`;g.textAlign=al;g.textBaseline='middle';g.fillText(t,x,y)}
+function arr(g,x1,y1,x2,y2,c=OR,w=3){g.strokeStyle=g.fillStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-10*Math.cos(a-0.45),y2-10*Math.sin(a-0.45));g.lineTo(x2-10*Math.cos(a+0.45),y2-10*Math.sin(a+0.45));g.fill()}
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+const ANIMS={
+ etrier(g,t){const c=t%6,a=c<1.5?ease(c/1.5):c<3.5?1:ease(1-(c-3.5)/1.5),gp=14*(1-a),cs=gp,ps=-gp;g.translate(60,0);
+  /* disque */
+  g.fillStyle='#9a9ea3';g.fillRect(308,60,24,280);g.fillStyle='#6e6a66';g.fillRect(316,60,8,280);lbl(g,'Disque',320,358,MU,14,'center');
+  /* étrier (se décale de cs) */
+  g.save();g.translate(cs,0);g.fillStyle='#5a5d61';
+  g.fillRect(120,60,90,280);g.fillRect(120,38,290,24);g.fillRect(372,60,38,90);g.fillRect(372,250,38,90);
+  g.fillStyle='#202226';g.fillRect(150,118,62,164);/* alésage */
+  /* plaquette extérieure (tenue par l'étrier) */
+  g.fillStyle='#b8bdc4';g.fillRect(364,110,8,180);g.fillStyle='#5f4a3a';g.fillRect(346,118,18,164);
+  /* joints carrés */
+  g.restore();
+  /* liquide */
+  g.fillStyle=`rgba(224,74,58,${0.35+0.55*a})`;g.fillRect(150+cs,122,(222+ps)-(150+cs),156);
+  /* piston + plaquette intérieure (se décalent de ps) */
+  g.save();g.translate(ps,0);g.fillStyle='#c9ced4';g.fillRect(222,122,64,156);g.fillStyle='#e3e6ea';g.fillRect(222,122,64,10);
+  g.fillStyle='#b8bdc4';g.fillRect(286,110,8,180);g.fillStyle='#5f4a3a';g.fillRect(294,118,18,164);g.restore();
+  [[118],[282]].forEach(([y])=>{g.save();g.translate(200+cs,y);g.transform(1,0,0.7*a*(y<200?-1:1),1,0,0);g.fillStyle=OR;g.fillRect(-6,y<200?-8:0,12,8);g.restore()});
+  lbl(g,'Étrier',165+cs,26,TX,14,'center');lbl(g,'Piston',254+ps,300,TX,13,'center');lbl(g,'Joint',200+cs,100,OR,12,'center');
+  lbl(g,'Plaquette int.',262+ps,88,TX,12,'center');lbl(g,'Plaquette ext.',400+cs,88,TX,12,'center');lbl(g,'Liquide',175+cs,300,RD,12,'center');
+  if(c<1.6){arr(g,250,200,280,200,'#111',4);arr(g,450,20,420,20,OR);lbl(g,"l'étrier coulisse",456,20,OR,13)}
+  else if(c>=3.5){arr(g,250+ps,330,220+ps,330,GN);lbl(g,'le joint ramène le piston',180,385,GN,12)}
+  return c<3.5?'Freinage : le liquide pousse le piston et la plaquette intérieure contre le disque. Par réaction, l\'étrier coulisse et ramène la plaquette extérieure contre l\'autre face.':'Relâché : le joint carré, déformé pendant le freinage, reprend sa forme et ramène le piston. Les plaquettes se décollent légèrement.'},
+ hydrau(g,t){const c=t%10,leak=c>5,p=ease((c%5)/1.2);
+  g.strokeStyle='#3a3f46';g.lineWidth=3;g.strokeRect(220,40,200,330);lbl(g,'AVANT',320,25,MU,13,'center');
+  const W={avg:[200,100],avd:[440,100],arg:[200,320],ard:[440,320]};
+  const mc=[300,80];g.fillStyle='#5b6068';g.fillRect(270,70,100,30);g.fillStyle=OR;g.fillRect(272,72,46,26);g.fillStyle=BL;g.fillRect(322,72,46,26);lbl(g,'Maître-cylindre tandem',320,58,TX,13,'center');
+  const line=(pts,col,on)=>{g.strokeStyle=on?col:'#555';g.lineWidth=5;g.setLineDash(on?[14,10]:[]);g.lineDashOffset=-t*40;g.beginPath();pts.forEach((q,k)=>k?g.lineTo(...q):g.moveTo(...q));g.stroke();g.setLineDash([])};
+  line([[295,100],[295,130],[230,130],W.avg],OR,!leak);line([[295,100],[295,200],[410,280],W.ard],OR,!leak);
+  line([[345,100],[345,140],[410,140],W.avd],BL,true);line([[345,100],[345,210],[230,280],W.arg],BL,true);
+  Object.entries(W).forEach(([k,[x,y]])=>{const on=(k==='avd'||k==='arg')||!leak;g.fillStyle=on&&p>0.5?(k==='avd'||k==='arg'?BL:OR):'#2a2e34';g.strokeStyle='#888';g.lineWidth=2;g.beginPath();g.roundRect(x-22,y-35,44,70,8);g.fill();g.stroke();lbl(g,k.toUpperCase().replace('AV','AV ').replace('AR','AR '),x,y+50,TX,12,'center')});
+  if(leak){g.fillStyle=OR;for(let k=0;k<3;k++){const y=150+((t*60+k*25)%60);g.beginPath();g.arc(262,y,4,0,7);g.fill()}lbl(g,'Fuite circuit 1',262,230,RD,13,'center')}
+  lbl(g,'Circuit 1',40,360,OR,14);lbl(g,'Circuit 2',520,360,BL,14);
+  return leak?'Fuite sur le circuit 1 : le circuit 2 freine encore une roue avant et la roue arrière opposée. Le véhicule freine moins, mais reste équilibré.':'Le maître-cylindre tandem alimente deux circuits indépendants, montés en X : AV gauche + AR droite, et AV droite + AR gauche.'},
+ tambour(g,t){const c=t%6,a=c<1.5?ease(c/1.5):c<4?1:ease(1-(c-4)/1.5),cx=320,cy=200;
+  g.strokeStyle='#8a8f96';g.lineWidth=18;g.beginPath();g.arc(cx,cy,150,0,7);g.stroke();
+  const rot=t*1.2;g.strokeStyle=MU;g.lineWidth=2;for(let k=0;k<8;k++){const an=rot+k*Math.PI/4;g.beginPath();g.moveTo(cx+Math.cos(an)*158,cy+Math.sin(an)*158);g.lineTo(cx+Math.cos(an)*143,cy+Math.sin(an)*143);g.stroke()}
+  arr(g,cx+105,cy-150,cx+150,cy-120,MU,2);lbl(g,'sens de rotation',cx+120,cy-170,MU,12);
+  const sh=(s)=>{const o=a*7;g.save();g.translate(s*o,0);g.strokeStyle='#5f4430';g.lineWidth=14;g.beginPath();const st=s<0?Math.PI*0.62:-Math.PI*0.38,en=s<0?Math.PI*1.38:Math.PI*0.38;g.arc(cx,cy,128,st,en);g.stroke();g.strokeStyle='#b8bdc4';g.lineWidth=8;g.beginPath();g.arc(cx,cy,116,st,en);g.stroke();g.restore()};sh(-1);sh(1);
+  g.fillStyle='#9aa0a8';g.fillRect(cx-40,cy-125,80,22);g.fillStyle=RD;g.fillRect(cx-12,cy-122,24,16);lbl(g,'Cylindre de roue',cx,cy-90,TX,13,'center');
+  g.strokeStyle='#d6c23a';g.lineWidth=3;g.beginPath();for(let k=0;k<=12;k++){g.lineTo(cx-50+k*100/12,cy-70+(k%2?6:-6))}g.stroke();lbl(g,'Ressort de rappel',cx,cy-52,'#d6c23a',12,'center');
+  g.fillStyle='#5b6068';g.fillRect(cx-25,cy+110,50,20);lbl(g,'Point d\'appui',cx,cy+145,MU,12,'center');
+  if(a>0.5){arr(g,cx+95,cy-10,cx+140,cy-10,OR,6);arr(g,cx+85,cy+50,cx+125,cy+68,OR,6);arr(g,cx-100,cy-10,cx-125,cy-10,OR,3);arr(g,cx-90,cy+50,cx-112,cy+60,OR,3);
+   lbl(g,'Mâchoire comprimée',cx+165,cy+105,OR,13);lbl(g,'(appuie plus fort)',cx+165,cy+122,OR,12);lbl(g,'Mâchoire tendue',cx-290,cy+105,TX,13)}
+  return a>0.5?'Le cylindre de roue écarte les mâchoires. Le tambour qui tourne entraîne la mâchoire comprimée et la plaque plus fort : c\'est l\'effet d\'enroulement (auto-serrage).':'Au repos, les ressorts de rappel ramènent les mâchoires. Inconvénient du tambour : il évacue mal la chaleur.'},
+ lubri(g,t){const N=[['Carter d\'huile',90,330],['Crépine',90,240],['Pompe à huile',90,150],['Filtre à huile',250,90],['Rampe principale',420,90],['Paliers (vilebrequin, bielles)',510,200],['Arbre à cames',530,300]];
+  const path=[[90,330],[90,240],[90,150],[250,90],[420,90],[510,200],[530,300],[330,350],[90,330]];
+  g.strokeStyle='#3a3f46';g.lineWidth=10;g.lineJoin='round';g.beginPath();path.forEach((q,k)=>k?g.lineTo(...q):g.moveTo(...q));g.stroke();
+  const L=[];let tot=0;for(let k=1;k<path.length;k++){const d=Math.hypot(path[k][0]-path[k-1][0],path[k][1]-path[k-1][1]);L.push(d);tot+=d}
+  for(let n=0;n<26;n++){let s=((t*90+n*tot/26)%tot),k=0;while(s>L[k]){s-=L[k];k++}const f=s/L[k],x=path[k][0]+(path[k+1][0]-path[k][0])*f,y=path[k][1]+(path[k+1][1]-path[k][1])*f;g.fillStyle=k>=6?'#a8772e':'#e8b44a';g.beginPath();g.arc(x,y,5,0,7);g.fill()}
+  N.forEach(([n,x,y],k)=>{g.fillStyle='#2a2e34';g.strokeStyle=OR;g.lineWidth=2;g.font='600 13px Poppins,Arial,sans-serif';const w=g.measureText((k+1)+'. '+n).width+22;g.beginPath();g.roundRect(x-w/2,y-17,w,34,8);g.fill();g.stroke();lbl(g,(k+1)+'. '+n,x,y,TX,13,'center')});
+  g.fillStyle='#d6c23a';g.beginPath();g.arc(420,55,9,0,7);g.fill();lbl(g,'Manocontact → voyant',435,55,'#d6c23a',12);lbl(g,'retour par gravité',330,370,MU,12,'center');
+  return 'La pompe aspire l\'huile du carter par la crépine, l\'envoie dans le filtre puis dans la rampe principale vers les paliers et l\'arbre à cames. L\'huile retombe ensuite au carter. Le manocontact sur la rampe allume le voyant si la pression est trop faible.'},
+ batterie(g,t){const n=Math.min(6,Math.floor((t%9)/1.1)+1),full=(t%9)>7;
+  for(let k=0;k<6;k++){const x=55+k*92,on=k<n;g.fillStyle=on?'#3c5a46':'#2a2e34';g.strokeStyle=on?GN:'#444';g.lineWidth=2;g.beginPath();g.roundRect(x,130,78,120,8);g.fill();g.stroke();
+   for(let j=0;j<5;j++){g.fillStyle=j%2?'#7a7f86':'#8a5a3a';g.fillRect(x+10+j*13,145,8,90)}lbl(g,'≈ 2,1 V',x+39,270,on?GN:MU,14,'center');
+   if(k<5){g.strokeStyle=on&&k+1<n?OR:'#555';g.lineWidth=5;g.beginPath();g.moveTo(x+70,125);g.lineTo(x+100,125);g.stroke()}}
+  lbl(g,'−',50,110,BL,28,'center');lbl(g,'+',602,110,RD,28,'center');
+  lbl(g,`${n} élément${n>1?'s':''} en série : ≈ ${(n*2.1).toFixed(1).replace('.',',')} V`,320,320,full?GN:TX,20,'center');
+  return '6 éléments d\'environ 2,1 V montés en série : environ 12,6 V pour une batterie chargée au repos. Une tension plus basse au repos indique une batterie déchargée (ou un élément défectueux).'},
+ moteur(g,t){return moteurAnim(g,t,false)},
+ interf(g,t){return moteurAnim(g,t,true)},
+ courroie(g,t){const P=[[320,90,60,'Arbre à cames',0.5],[320,320,30,'Vilebrequin',1],[190,220,34,'Pompe à eau',0.88],[440,210,24,'Galet tendeur',1.25]];
+  const tp=[[320,30],[380,90],[464,210],[350,320],[320,350],[290,320],[156,220],[260,90]];g.strokeStyle='#111';g.lineWidth=12;g.lineJoin='round';g.beginPath();tp.forEach((q,k)=>k?g.lineTo(...q):g.moveTo(...q));g.closePath();g.stroke();
+  g.strokeStyle='#444';g.lineWidth=2;g.setLineDash([4,6]);g.lineDashOffset=-t*60;g.stroke();g.setLineDash([]);
+  P.forEach(([x,y,r,n,sp])=>{const an=t*2*sp;g.fillStyle='#8f7a55';g.beginPath();g.arc(x,y,r,0,7);g.fill();g.fillStyle='#2a2e34';g.beginPath();g.arc(x,y,r*0.35,0,7);g.fill();g.fillStyle=OR;g.beginPath();g.arc(x+Math.cos(an)*r*0.7,y+Math.sin(an)*r*0.7,5,0,7);g.fill();lbl(g,n,x+(x>400?r+12:x<250?-r-12:r+12),y,TX,13,x<250?'right':'left')});
+  const tv=Math.floor(t*2/(2*Math.PI));lbl(g,`Vilebrequin : ${tv} tours · Arbre à cames : ${Math.floor(tv/2)} tours`,320,385,OR,14,'center');
+  return 'La courroie synchronise le vilebrequin et l\'arbre à cames (2 tours pour 1 tour). Le galet tendeur règle la tension. Exemple de montage : ici la pompe à eau tourne avec la courroie. Une courroie vieillit même si elle paraît bonne : on la change au kilométrage ou à l\'âge du plan d\'entretien.'},
+ energie(g,t){const c=t%8,f=ease(c/5);
+  const row=(y,v,col,lab)=>{const reac=60*v,frein=60*v*v,tot=reac+frein,x0=40;g.fillStyle='#2a2e34';g.fillRect(x0,y+28,560,6);
+   g.fillStyle=MU;g.fillRect(x0,y+28,reac,6);g.fillStyle=col;g.fillRect(x0+reac,y+28,frein,6);
+   const pos=x0+tot*f;g.fillStyle=col;g.beginPath();g.roundRect(pos-34,y-2,40,24,6);g.fill();lbl(g,lab,x0,y-16,TX,14);
+   lbl(g,'réaction',x0+reac/2,y+48,MU,11,'center');lbl(g,'freinage ×'+(v*v),x0+reac+frein/2,y+48,col,12,'center');
+   g.fillStyle=col;g.fillRect(x0+430+0,y+80-0,0,0)};
+  row(80,1,BL,'Vitesse V');row(220,2,RD,'Vitesse 2V');
+  lbl(g,'Énergie à dissiper : ½ m v²',320,330,TX,15,'center');g.fillStyle=BL;g.fillRect(200,350,30,20);g.fillStyle=RD;g.fillRect(250,350,120,20);lbl(g,'×1',215,385,BL,12,'center');lbl(g,'×4',310,385,RD,12,'center');
+  return 'Distance d\'arrêt = distance de réaction + distance de freinage. Quand la vitesse double, la distance de réaction double et l\'énergie (½ m v²), donc la distance de freinage, est multipliée par 4.'}
+};
+function moteurAnim(g,t,casse){
+  const cyc=t*1.4,broke=casse&&cyc>4*Math.PI;let crank=cyc,cam=broke?Math.min(cyc,4*Math.PI)/2+0.0:cyc/2;
+  if(broke)cam=Math.PI*0.25+2*Math.PI;
+  const cx=200,cy=290,R=40,Lr=110,py=cy-(R*Math.cos(crank)+Math.sqrt(Lr*Lr-(R*Math.sin(crank))**2));
+  g.fillStyle='#2a2e34';g.fillRect(140,80,120,230);g.fillStyle='#1b1d20';g.fillRect(150,90,100,220);
+  const deg=((crank*180/Math.PI)%720+720)%720;
+  const lift=(c0,w)=>{let d=((cam*360/Math.PI)%720+720)%720-c0;if(d<0)d+=720;return d<w?Math.sin(d/w*Math.PI):0};
+  const li=broke?0.8:lift(0,200),le=broke?0:lift(520,200);
+  const vv=(x,l,col)=>{const y=90+l*34;g.strokeStyle=col;g.lineWidth=5;g.beginPath();g.moveTo(x,40);g.lineTo(x,y);g.stroke();g.fillStyle=col;g.fillRect(x-20,y,40,7)};vv(178,li,BL);vv(222,le,RD);
+  const hit=broke&&py<90+0.8*34+12;
+  g.fillStyle=hit?RD:'#c9ced4';g.fillRect(152,py,96,60);g.strokeStyle='#9aa0a8';g.lineWidth=8;const kx=cx+R*Math.sin(crank),ky=cy-R*Math.cos(crank);g.beginPath();g.moveTo(cx,py+40);g.lineTo(kx,ky);g.stroke();
+  g.strokeStyle='#5b6068';g.lineWidth=3;g.beginPath();g.arc(cx,cy,R+8,0,7);g.stroke();g.fillStyle=OR;g.beginPath();g.arc(kx,ky,7,0,7);g.fill();
+  const ph=['Admission','Compression','Combustion-détente','Échappement'][Math.floor(deg/180)];
+  /* pignons 21 / 42 dents */
+  const gear=(x,y,r,n,an,lab)=>{g.save();g.translate(x,y);g.rotate(an);g.fillStyle='#8f7a55';g.beginPath();for(let k=0;k<n*2;k++){const rr=k%2?r:r+6,a=k*Math.PI/n;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.fill();g.fillStyle=OR;g.beginPath();g.arc(r*0.6,0,6,0,7);g.fill();g.restore();lbl(g,lab,x+r+14,y,TX,13,'left')};
+  gear(400,110,56,42,cam,'Arbre à cames : 42 dents');gear(400,300,28,21,crank,'Vilebrequin : 21 dents');
+  g.strokeStyle=broke?'#555':'#111';g.lineWidth=6;g.setLineDash(broke?[10,18]:[]);g.beginPath();g.moveTo(344,110);g.lineTo(372,300);g.moveTo(456,110);g.lineTo(428,300);g.stroke();g.setLineDash([]);
+  lbl(g,broke?'Courroie cassée !':ph,200,25,broke?RD:OR,18,'center');lbl(g,'Admission',150,60,BL,12,'right');lbl(g,'Échappement',250,60,RD,12,'left');
+  if(hit){lbl(g,'CLAC ! Piston contre soupape',200,360,RD,16,'center')}
+  else lbl(g,`Vilebrequin ${(crank/(2*Math.PI)).toFixed(1).replace('.',',')} tr · Arbre à cames ${(cam/(2*Math.PI)).toFixed(1).replace('.',',')} tr`,200,370,MU,12,'center');
+  return casse?(broke?'La courroie a cassé : l\'arbre à cames s\'arrête avec une soupape ouverte, mais le vilebrequin continue sur sa lancée. Sur un moteur à interférence, le piston frappe la soupape : soupapes tordues, piston abîmé.':'Moteur à interférence : en fonctionnement normal, la soupape ouverte et le piston en haut ne se rencontrent jamais, grâce à la distribution.')
+   :'Un cycle 4 temps = 2 tours de vilebrequin. Chaque soupape s\'ouvre une seule fois par cycle : l\'arbre à cames fait 1 tour quand le vilebrequin en fait 2. Le pignon d\'arbre à cames a donc 2 fois plus de dents (21 → 42).'}
 
 /* ===================== MODE VR =====================
    Deux façons : « Support téléphone » (écran coupé en deux, on vise en tournant la tête, on valide en fixant 1,5 s ou en touchant l'écran)
