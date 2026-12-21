@@ -1190,29 +1190,29 @@ function askHint(){
   const hb=$('bHint');if(hb)hb.remove();
 }
 
-/* --- 2. Boutique de pièces (prix fictifs, pour le jeu) --- */
+/* --- 2. Boutique de pièces (prix indicatifs relevés sur Oscaro.com, décembre 2026, arrondis ; e:1 = estimation) --- */
 const SHOP={
- freins:[{n:'Paire de disques de frein AV',p:78,k:'req',d:'Disques avant, toujours par paire.'},{n:'Jeu de plaquettes AV',p:42,k:'req',d:'Les 4 plaquettes de l\'essieu avant.'},
-  {n:'Jeu de plaquettes AR',p:38,k:'no',d:'Pour l\'essieu arrière.'},{n:'Kit de mâchoires AR',p:55,k:'no',d:'Freins à tambour arrière.'},
-  {n:'Flexibles de frein AV',p:28,k:'opt',d:'Seulement s\'ils sont abîmés au contrôle.',why:'Seulement s\'ils sont abîmés : à proposer au client après contrôle.'},
-  {n:'Filtre à huile',p:12,k:'no',d:'Pour la vidange.'},{n:'Liquide de refroidissement 5 L',p:25,k:'no',d:'Circuit de refroidissement.'}],
- vidange:[{n:'Huile moteur à la norme constructeur (quantité de la doc)',p:55,k:'req',d:'Norme et quantité : sur l\'OR et dans la doc.'},{n:'Filtre à huile',p:12,k:'req',d:'Changé à chaque vidange.'},{n:'Joint de bouchon de vidange',p:2,k:'req',d:'Neuf à chaque remontage.'},
-  {n:'Filtre à gazole',p:30,k:'no',d:'Moteur diesel.',why:'La 208 de l\'atelier est un moteur essence PureTech : pas de filtre à gazole.'},{n:'Filtre à air',p:18,k:'opt',d:'Selon le plan d\'entretien.',why:'Selon le plan d\'entretien du véhicule : pas obligatoire pour une vidange.'},
-  {n:'Liquide de frein 1 L',p:15,k:'no',d:'Circuit de freinage.'},{n:'Jeu de 3 bougies',p:36,k:'no',d:'Allumage.'}],
- batterie:[{n:'Batterie AGM Start & Stop aux caractéristiques d\'origine (Ah, A EN)',p:190,k:'req',d:'Même technologie et mêmes valeurs que l\'origine.'},
+ freins:[{n:'Paire de disques de frein AV',p:56,k:'req',d:'Disques avant, toujours par paire.'},{n:'Jeu de plaquettes AV',p:30,k:'req',d:'Les 4 plaquettes de l\'essieu avant.'},
+  {n:'Jeu de plaquettes AR',p:30,e:1,k:'no',d:'Pour l\'essieu arrière.'},{n:'Kit de mâchoires AR',p:55,k:'no',d:'Freins à tambour arrière.'},
+  {n:'Flexibles de frein AV',p:30,e:1,k:'opt',d:'Seulement s\'ils sont abîmés au contrôle.',why:'Seulement s\'ils sont abîmés : à proposer au client après contrôle.'},
+  {n:'Filtre à huile',p:6,k:'no',d:'Pour la vidange.'},{n:'Liquide de refroidissement 5 L',p:16,k:'no',d:'Circuit de refroidissement.'}],
+ vidange:[{n:'Huile moteur à la norme constructeur (quantité de la doc)',p:61,k:'req',d:'Norme et quantité : sur l\'OR et dans la doc.'},{n:'Filtre à huile',p:6,k:'req',d:'Changé à chaque vidange.'},{n:'Joint de bouchon de vidange',p:2,e:1,k:'req',d:'Neuf à chaque remontage.'},
+  {n:'Filtre à gazole',p:25,e:1,k:'no',d:'Moteur diesel.',why:'La 208 de l\'atelier est un moteur essence PureTech : pas de filtre à gazole.'},{n:'Filtre à air',p:15,e:1,k:'opt',d:'Selon le plan d\'entretien.',why:'Selon le plan d\'entretien du véhicule : pas obligatoire pour une vidange.'},
+  {n:'Liquide de frein 1 L',p:8,k:'no',d:'Circuit de freinage.'},{n:'Jeu de 3 bougies',p:30,e:1,k:'no',d:'Allumage.'}],
+ batterie:[{n:'Batterie AGM Start & Stop aux caractéristiques d\'origine (Ah, A EN)',p:155,k:'req',d:'Même technologie et mêmes valeurs que l\'origine.'},
   {n:'Batterie plomb classique de même taille',p:95,k:'ko',d:'Moins chère.',why:'Sur un véhicule Start & Stop, il faut la même technologie (AGM ici) : une batterie classique ne tient pas les démarrages répétés.'},
-  {n:'Alternateur',p:240,k:'no',d:'Charge la batterie.'},{n:'Démarreur',p:210,k:'no',d:'Lance le moteur.'},{n:'Graisse de protection des bornes',p:6,k:'opt',d:'Protège les bornes.',why:'Facultatif : petit plus pour protéger les bornes.'}],
+  {n:'Alternateur',p:250,e:1,k:'no',d:'Charge la batterie.'},{n:'Démarreur',p:150,e:1,k:'no',d:'Lance le moteur.'},{n:'Graisse de protection des bornes',p:8,e:1,k:'opt',d:'Protège les bornes.',why:'Facultatif : petit plus pour protéger les bornes.'}],
  tambour:[{n:'Kit de mâchoires AR (essieu complet)',p:55,k:'req',d:'Les 2 roues de l\'essieu.'},
-  {n:'Kit de ressorts et accessoires',p:18,k:'opt',d:'Selon l\'état.',why:'Selon l\'état des ressorts : souvent conseillé, pas obligatoire.'},{n:'Paire de cylindres de roue',p:35,k:'opt',d:'Si fuite ou grippage.',why:'Seulement si fuite ou grippage au contrôle.'},
-  {n:'Paire de tambours AR',p:80,k:'opt',d:'Selon la mesure du diamètre.',why:'Seulement si le diamètre dépasse la cote maxi.'},
-  {n:'Paire de disques AR',p:70,k:'no',d:'Freins à disque arrière.',why:'Cette 208 a des tambours à l\'arrière : pas de disques AR.'},{n:'Jeu de plaquettes AV',p:42,k:'no',d:'Essieu avant.'}],
- purge:[{n:'Liquide de frein DOT 4 (norme du bocal) 1 L',p:15,k:'req',d:'Norme indiquée sur le bouchon et dans la doc.'},
-  {n:'Liquide DOT 5 silicone',p:22,k:'ko',d:'Silicone.',why:'Le DOT 5 silicone ne se mélange pas au DOT 4 : interdit sur ce circuit.'},
-  {n:'Liquide de refroidissement 5 L',p:25,k:'no',d:'Refroidissement.'},{n:'Huile de boîte de vitesses',p:30,k:'no',d:'Boîte de vitesses.'},{n:'Lave-glace 5 L',p:6,k:'no',d:'Lave-glace.'}],
- distrib:[{n:'Kit de distribution (courroie + galet tendeur)',p:95,k:'req',d:'Courroie et galet(s) changés ensemble.'},
-  {n:'Pompe à eau',p:45,k:'opt',d:'Souvent changée avec le kit.',why:'Souvent remplacée avec la courroie : à proposer selon la préconisation.'},{n:'Liquide de refroidissement 5 L',p:25,k:'opt',d:'Si la pompe à eau est changée.',why:'Nécessaire seulement si le circuit est vidangé (pompe à eau).'},
-  {n:'Kit chaîne de distribution',p:120,k:'ko',d:'Chaîne.',why:'Le moteur TU a une courroie de distribution, pas une chaîne.'},
-  {n:'Joint de culasse',p:60,k:'no',d:'Culasse.'},{n:'Jeu de 4 bougies',p:40,k:'no',d:'Allumage.'}]};
+  {n:'Kit de ressorts et accessoires',p:12,k:'opt',d:'Selon l\'état.',why:'Selon l\'état des ressorts : souvent conseillé, pas obligatoire.'},{n:'Paire de cylindres de roue',p:30,e:1,k:'opt',d:'Si fuite ou grippage.',why:'Seulement si fuite ou grippage au contrôle.'},
+  {n:'Paire de tambours AR',p:150,k:'opt',d:'Selon la mesure du diamètre.',why:'Seulement si le diamètre dépasse la cote maxi.'},
+  {n:'Paire de disques AR',p:60,e:1,k:'no',d:'Freins à disque arrière.',why:'Cette 208 a des tambours à l\'arrière : pas de disques AR.'},{n:'Jeu de plaquettes AV',p:30,k:'no',d:'Essieu avant.'}],
+ purge:[{n:'Liquide de frein DOT 4 (norme du bocal) 1 L',p:8,k:'req',d:'Norme indiquée sur le bouchon et dans la doc.'},
+  {n:'Liquide DOT 5 silicone',p:25,e:1,k:'ko',d:'Silicone.',why:'Le DOT 5 silicone ne se mélange pas au DOT 4 : interdit sur ce circuit.'},
+  {n:'Liquide de refroidissement 5 L',p:16,k:'no',d:'Refroidissement.'},{n:'Huile de boîte de vitesses',p:25,e:1,k:'no',d:'Boîte de vitesses.'},{n:'Lave-glace 5 L',p:5,e:1,k:'no',d:'Lave-glace.'}],
+ distrib:[{n:'Kit de distribution (courroie + galet tendeur)',p:65,k:'req',d:'Courroie et galet(s) changés ensemble.'},
+  {n:'Pompe à eau',p:30,k:'opt',d:'Souvent changée avec le kit.',why:'Souvent remplacée avec la courroie : à proposer selon la préconisation.'},{n:'Liquide de refroidissement 5 L',p:16,k:'opt',d:'Si la pompe à eau est changée.',why:'Nécessaire seulement si le circuit est vidangé (pompe à eau).'},
+  {n:'Kit chaîne de distribution',p:120,e:1,k:'ko',d:'Chaîne.',why:'Le moteur TU a une courroie de distribution, pas une chaîne.'},
+  {n:'Joint de culasse',p:40,e:1,k:'no',d:'Culasse.'},{n:'Jeu de 4 bougies',p:30,e:1,k:'no',d:'Allumage.'}]};
 let shopOrd=[],shopSel=new Set(),shopDone=false,shopOK=0,shopRes='';
 const SHOP_PEN=60; /* commande en urgence + véhicule immobilisé (fictif) */
 function shopBudget(id){return Math.ceil(SHOP[id].filter(x=>x.k==='req').reduce((a,x)=>a+x.p,0)*1.4/5)*5}
@@ -1221,9 +1221,9 @@ function shop(){
   shopSel=shopSel||new Set();const tot=[...shopSel].reduce((a,k)=>a+L[k].p,0),bud=shopBudget(sc.id);
   $('shot').hidden=true;setState({w:1,up:0,hood:sc.id==='distrib'||sc.id==='vidange'||sc.id==='batterie'?1:0},'standG');
   $('tag').textContent='Magasin de pièces';$('q').textContent='Commande les pièces de l\'intervention';
-  $('ctx').textContent=`Budget du devis : ${bud} € (prix fictifs, pour le jeu). Commande ce qu'il faut, sans pièce inutile. Il manque une pièce ? Commande en urgence et voiture immobilisée.`;
+  $('ctx').textContent=`Budget du devis : ${bud} €. Prix indicatifs relevés sur Oscaro.com en décembre 2026, arrondis (≈ : estimation). Commande ce qu'il faut, sans pièce inutile. Il manque une pièce ? Commande en urgence et voiture immobilisée.`;
   if(shopOrd.length!==L.length)shopOrd=L.map((x,k)=>k).sort(()=>Math.random()-.5);
-  $('opts').innerHTML=shopOrd.map(k=>[L[k],k]).map(([x,k])=>`<button class="opt shopi${shopSel.has(k)?' on':''}" data-shop="${k}"><span>${shopSel.has(k)?'☑':'☐'} ${esc(x.n)}${level==='pro'?'':`<small>${esc(x.d)}</small>`}</span><b>${x.p} €</b></button>`).join('')
+  $('opts').innerHTML=shopOrd.map(k=>[L[k],k]).map(([x,k])=>`<button class="opt shopi${shopSel.has(k)?' on':''}" data-shop="${k}"><span>${shopSel.has(k)?'☑':'☐'} ${esc(x.n)}${level==='pro'?'':`<small>${esc(x.d)}</small>`}</span><b>${x.e?'≈ ':''}${x.p} €</b></button>`).join('')
    +`<p class="chip shopt${tot>bud?' over':''}">Panier : ${tot} € / budget ${bud} €</p><button class="next show" id="shopGo">Valider la commande</button>`;
   $('fb').className='fb';$('next').className='next';$('fhint').className='fb';$('hintW').innerHTML='';hud();
 }
