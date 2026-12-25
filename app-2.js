@@ -150,7 +150,7 @@ function menu(){
    :tfpAsk?`<div class="who" style="margin-top:10px"><label>Code TFP MA<input id="tfpCode" maxlength="20" autocomplete="off" autocapitalize="characters"></label><button class="pb" id="tfpOk" style="align-self:end">Valider</button></div>${tfpErr?`<p class="ctx" style="color:#ff6b5a">${tfpErr}</p>`:''}`
    :`<button class="lnk" id="tfpIn" style="margin:8px 0">Apprenti TFP MA ? Entre ton code</button>`}
    <div class="cards">${SCEN.map((s,n)=>{if(tfp&&blocF&&s.bloc!==blocF)return '';const b=store.get('atelier-best-'+s.id+'-'+level);return `<button class="card" data-s="${s.id}"><i>Mission n°${n+1}${tfp?` · Bloc ${s.bloc} TFP MA`:''}</i><b>${s.name}</b><span>${s.desc}</span>${tfp?`<span class="comp">Compétence : ${s.comp}</span>`:''}<em>${s.steps.length} étapes${b?` · meilleur score : ${b.note}/20`:''}</em></button>`}).join('')}</div>
-   <p class="note">Version 15 du jeu. Le meilleur score est enregistré sur ce téléphone, par niveau.${tfp?' Blocs : intitulés officiels du référentiel TFP Mécanicien automobile (RNCP40840) ; le classement des missions par bloc est une proposition du formateur.':''}</p>`;
+   <p class="note">Version 16 du jeu. Le meilleur score est enregistré sur ce téléphone, par niveau.${tfp?' Blocs : intitulés officiels du référentiel TFP Mécanicien automobile (RNCP40840) ; le classement des missions par bloc est une proposition du formateur.':''}</p>`;
   hud();
 }
 
@@ -306,7 +306,7 @@ function start(id){
    ${level==='pro'?`<div class="probar"><button class="pb" id="bServ">Servante d'outils</button><button class="pb" id="bOrdi">Ordinateur atelier</button></div><p class="chip" id="inhand">Aucun outil en main</p>`:''}
    <div id="hintW"></div><div class="opts" id="opts"></div><div class="fb" id="fhint"></div><div class="fb" id="fb"></div><button class="next" id="next">Étape suivante →</button>
    <button class="back" id="back">← Menu des missions</button>
-   <p class="note">Version 15 du jeu. Coûts de casse fictifs, pour le jeu. Couples de serrage, quantités et références : toujours dans la documentation constructeur. ${sc.id==='distrib'?"Moteur : TU3JP de l'atelier (C3 / 206).":"Véhicule : Peugeot 208 de l'atelier."}</p>`;
+   <p class="note">Version 16 du jeu. Coûts de casse fictifs, pour le jeu. Couples de serrage, quantités et références : toujours dans la documentation constructeur. ${sc.id==='distrib'?"Moteur : TU3JP de l'atelier (C3 / 206).":"Véhicule : Peugeot 208 de l'atelier."}</p>`;
   shopDone?show():shop();
 }
 function show(){
