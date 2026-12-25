@@ -167,7 +167,7 @@ const BATTERIE=[
 ];
 
 /* illustrations disponibles (numéros d'étape) */
-const IMGS={freins:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],vidange:[],batterie:[],tambour:[1,2,3,4,5,6,7,8,9,10,11,12],purge:[1,2,3,4,5,6,7,8,9,10,11,12],distrib:[1,2,3,4,5,6,7,8,9,10,11,12,13]};
+const IMGS={freins:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15],vidange:[1,2,3,4,5,6,7,8,9,10,11,12],batterie:[1,2,3,4,5,6,7,8,9,10,11],tambour:[1,2,3,4,5,6,7,8,9,10,11,12],purge:[1,2,3,4,5,6,7,8,9,10,11,12],distrib:[1,2,3,4,5,6,7,8,9,10,11,12,13]};
 
 const TAMBOUR=[
 {tag:"Préparation",v:'close',q:"Avant de déposer le tambour arrière, que fais-tu ?",ctx:"Peugeot 208 levée, roue arrière droite déposée. Véhicule calé, boîte au neutre.",s:{w:0,up:1,cal:'on',disc:'old'},o:[

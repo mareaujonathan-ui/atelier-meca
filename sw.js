@@ -1,4 +1,4 @@
-const C='atelier-meca-v15';
+const C='atelier-meca-v16';
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','accueil.jpg'])))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{if(e.request.method!=='GET')return;const html=e.request.mode==='navigate'||/\.(html|js)$|\/$/.test(new URL(e.request.url).pathname);

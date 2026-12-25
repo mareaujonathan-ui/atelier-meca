@@ -172,7 +172,7 @@ header h1{font-size:clamp(17px,3.2vw,26px)}
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 const PARTS=5;
-try{const t=await Promise.all(Array.from({length:PARTS},(_, k)=>fetch(`app-${k+1}.js?v=15`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})));
+try{const t=await Promise.all(Array.from({length:PARTS},(_, k)=>fetch(`app-${k+1}.js?v=16`,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.text()})));
 const u=URL.createObjectURL(new Blob([t.join('')],{type:'text/javascript'}));await import(u);}
 catch(e){document.body.insertAdjacentHTML('afterbegin','<p style="background:#b03a2e;color:#fff;padding:12px;font:600 16px sans-serif;margin:0">Le jeu n\'a pas pu se charger. Vérifie la connexion Internet puis recharge la page.</p>');console.error(e)}
 </script>
